@@ -18,6 +18,8 @@ extern NSAttributedStringKey const ENRMVerifiedTextPlaceAttributeName;
 @property (nonatomic, assign, readonly, getter=isOpen) BOOL open;
 @property (nonatomic, assign, readonly) CGFloat iconSide;
 @property (nonatomic, assign, readonly) CGFloat placeWidth;
+@property (nonatomic, assign) BOOL placeStaysOpen;
+@property (nonatomic, assign, readonly) CGFloat keptRoom;
 
 - (instancetype)initWithAttributes:(NSDictionary<NSString *, NSString *> *)attributes font:(UIFont *)font;
 

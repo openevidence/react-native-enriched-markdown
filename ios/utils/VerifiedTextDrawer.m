@@ -141,6 +141,8 @@ static BOOL ENRMGlyphRunsRightToLeft(NSLayoutManager *layoutManager, NSUInteger 
   [ENRMVerifiedTextPlace enumeratePlacesInText:layoutManager.textStorage
                                          range:shown
                                     usingBlock:^(ENRMVerifiedText *check, NSUInteger box) {
+                                      if (!check.isChecked)
+                                        return;
                                       CGPoint corner =
                                           [self iconCornerOfCheck:check
                                                    inPlaceAtGlyph:[layoutManager glyphIndexForCharacterAtIndex:box]

@@ -22,4 +22,11 @@ static const CGFloat kIconGapBesideBodyText = 6.0;
   return self;
 }
 
+- (CGFloat)keptRoom
+{
+  if (_checked || _placeStaysOpen)
+    return 0;
+  return _placeWidth;
+}
+
 @end

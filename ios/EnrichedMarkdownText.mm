@@ -11,6 +11,7 @@
 #import "ENRMTextRenderer.h"
 #import "ENRMTextViewSetup.h"
 #import "ENRMVerifiedText.h"
+#import "ENRMVerifiedTextRoom.h"
 #import "EditMenuUtils.h"
 #import "FontScaleObserver.h"
 #import "FontUtils.h"
@@ -70,6 +71,7 @@ using namespace facebook::react;
 
   NSUInteger _previousTextLength;
   ENRMTailFadeInAnimator *_fadeAnimator;
+  ENRMVerifiedTextRoom *_verifiedTextRoom;
 
   BOOL _trailingCursor;
   ENRMCursorBlinkAnimator *_cursorAnimator;
@@ -99,6 +101,8 @@ using namespace facebook::react;
 
 - (CGSize)measureSize:(CGFloat)maxWidth
 {
+  _textView.textContainer.size = CGSizeMake(maxWidth, CGFLOAT_MAX);
+  [_verifiedTextRoom keepIfWidthChanged];
   CGSize size = ENRMMeasureMarkdownText(_textView, maxWidth, _config, _allowTrailingMargin, _lastElementMarginBottom);
   if (CGSizeEqualToSize(size, CGSizeZero)) {
     CGFloat defaultHeight = UIFontLineHeight([UIFont systemFontOfSize:16.0]);
@@ -182,6 +186,7 @@ using namespace facebook::react;
   _textView.string = @"";
 #endif
   ENRMConfigureMarkdownTextView(_textView);
+  _verifiedTextRoom = [[ENRMVerifiedTextRoom alloc] initWithTextContainer:_textView.textContainer];
   _textView.delegate = self;
   _textView.hidden = YES;
 
@@ -351,6 +356,7 @@ using namespace facebook::react;
   _cursorRange = NSMakeRange(NSNotFound, 0);
 
   _textView.attributedText = attributedText;
+  [_verifiedTextRoom forget];
   _renderedMarkdown = [_cachedMarkdown copy];
 
   // During streaming, only invalidate from the tail onward — text before
@@ -369,6 +375,7 @@ using namespace facebook::react;
 
   if (self.bounds.size.width > 0) {
     [_textView.layoutManager ensureLayoutForTextContainer:_textView.textContainer];
+    [_verifiedTextRoom keep];
     ENRMSetNeedsDisplay(_textView);
 #if !TARGET_OS_OSX
     [self setNeedsLayout];
@@ -461,6 +468,7 @@ using namespace facebook::react;
 - (void)layoutSubviews
 {
   [super layoutSubviews];
+  [_verifiedTextRoom keepIfWidthChanged];
   [_spoilerManager updateIfNeeded];
 }
 #endif

@@ -29,6 +29,7 @@ static const CGFloat kOpenWordsWashOpacity = 0.15;
   NSDictionary *lookOfText = [context getTextAttributes];
   ENRMVerifiedText *check = [[ENRMVerifiedText alloc] initWithAttributes:node.attributes
                                                                     font:lookOfText[NSFontAttributeName]];
+  [output appendAttributedString:[ENRMVerifiedTextPlace placeOfCheck:check attributes:lookOfText]];
   if (!check.isChecked)
     return;
 
@@ -37,7 +38,6 @@ static const CGFloat kOpenWordsWashOpacity = 0.15;
     RCTUIColor *wash = [[_config verifiedTextColor] colorWithAlphaComponent:kOpenWordsWashOpacity];
     [output addAttribute:NSBackgroundColorAttributeName value:wash range:words];
   }
-  [output appendAttributedString:[ENRMVerifiedTextPlace placeOfCheck:check attributes:lookOfText]];
 }
 
 @end

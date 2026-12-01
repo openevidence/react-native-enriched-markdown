@@ -35,7 +35,8 @@ NSString *_Nullable citationNumbersAtTapLocation(ENRMPlatformTextView *textView,
 static ENRMVerifiedText *_Nullable verifiedTextAtIndex(NSAttributedString *text, NSUInteger characterIndex)
 {
   NSDictionary *attrs = [text attributesAtIndex:characterIndex effectiveRange:NULL];
-  return attrs[ENRMVerifiedTextAttributeName] ?: attrs[ENRMVerifiedTextPlaceAttributeName];
+  ENRMVerifiedText *check = attrs[ENRMVerifiedTextAttributeName] ?: attrs[ENRMVerifiedTextPlaceAttributeName];
+  return check.isChecked ? check : nil;
 }
 
 ENRMVerifiedText *_Nullable verifiedTextAtTapLocation(ENRMPlatformTextView *textView, ENRMTapRecognizer *recognizer)
