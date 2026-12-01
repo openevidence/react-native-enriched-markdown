@@ -10,6 +10,7 @@ export type {
   LinkLongPressEvent,
   TaskListItemPressEvent,
   CitationPressEvent,
+  VerifiedTextPressEvent,
 } from './types/events';
 
 export { EnrichedMarkdownInput } from './EnrichedMarkdownInput';

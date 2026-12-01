@@ -12,6 +12,9 @@ export interface TaskListItemPressEvent {
 export interface CitationPressEvent {
     numbers: string;
 }
+export interface VerifiedTextPressEvent {
+    id: string;
+}
 /**
  * Native-level context menu item config sent to the native component.
  * Does not include the `onPress` callback — callbacks are managed on the JS side.

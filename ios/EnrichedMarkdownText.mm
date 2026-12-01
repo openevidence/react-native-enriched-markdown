@@ -37,7 +37,7 @@
 
 using namespace facebook::react;
 
-@interface EnrichedMarkdownText () <RCTEnrichedMarkdownTextViewProtocol, UITextViewDelegate>
+@interface EnrichedMarkdownText () <RCTEnrichedMarkdownTextViewProtocol, UITextViewDelegate, ENRMVerifiedTextPressing>
 - (void)setupTextView;
 - (void)renderMarkdownContent:(NSString *)markdownString;
 - (void)applyRenderedText:(NSMutableAttributedString *)attributedText;
@@ -659,7 +659,21 @@ Class<RCTComponentViewProtocol> EnrichedMarkdownTextCls(void)
     return;
   }
 
+  ENRMVerifiedText *verifiedText = verifiedTextAtTapLocation(textView, recognizer);
+  if (verifiedText) {
+    [self pressVerifiedText:verifiedText.spanId];
+    return;
+  }
+
   ENRMClearSelection(textView);
+}
+
+- (void)pressVerifiedText:(NSString *)spanId
+{
+  auto eventEmitter = std::static_pointer_cast<EnrichedMarkdownTextEventEmitter const>(_eventEmitter);
+  if (eventEmitter) {
+    eventEmitter->onVerifiedTextPress({.id = std::string([spanId UTF8String])});
+  }
 }
 
 #pragma mark - UITextViewDelegate (Link Interaction)

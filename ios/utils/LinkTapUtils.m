@@ -1,6 +1,7 @@
 #import "LinkTapUtils.h"
 #import "ENRMSpoilerTapUtils.h"
 #import "ENRMTextHitTest.h"
+#import "ENRMVerifiedText.h"
 
 NSString *_Nullable linkURLAtTapLocation(ENRMPlatformTextView *textView, ENRMTapRecognizer *recognizer)
 {
@@ -31,13 +32,29 @@ NSString *_Nullable citationNumbersAtTapLocation(ENRMPlatformTextView *textView,
   return [attrText attribute:@"citationNumbers" atIndex:characterIndex effectiveRange:NULL];
 }
 
+static ENRMVerifiedText *_Nullable verifiedTextAtIndex(NSAttributedString *text, NSUInteger characterIndex)
+{
+  NSDictionary *attrs = [text attributesAtIndex:characterIndex effectiveRange:NULL];
+  return attrs[ENRMVerifiedTextAttributeName] ?: attrs[ENRMVerifiedTextPlaceAttributeName];
+}
+
+ENRMVerifiedText *_Nullable verifiedTextAtTapLocation(ENRMPlatformTextView *textView, ENRMTapRecognizer *recognizer)
+{
+  NSUInteger characterIndex = ENRMCharacterIndexForTap(textView, recognizer);
+  if (characterIndex == NSNotFound)
+    return nil;
+
+  return verifiedTextAtIndex(ENRMGetAttributedText(textView), characterIndex);
+}
+
 BOOL isPointOnInteractiveElement(ENRMPlatformTextView *textView, CGPoint point)
 {
   NSUInteger charIndex = ENRMCharacterIndexAtPoint(textView, point);
   if (charIndex == NSNotFound)
     return NO;
 
-  NSDictionary *attrs = [ENRMGetAttributedText(textView) attributesAtIndex:charIndex effectiveRange:NULL];
+  NSAttributedString *text = ENRMGetAttributedText(textView);
+  NSDictionary *attrs = [text attributesAtIndex:charIndex effectiveRange:NULL];
   return attrs[@"linkURL"] != nil || attrs[@"citationNumbers"] != nil || [attrs[@"TaskItem"] boolValue] ||
-         attrs[SpoilerAttributeName] != nil;
+         attrs[SpoilerAttributeName] != nil || verifiedTextAtIndex(text, charIndex) != nil;
 }

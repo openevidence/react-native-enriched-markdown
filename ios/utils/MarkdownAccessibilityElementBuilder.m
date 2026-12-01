@@ -1,8 +1,25 @@
 #import "MarkdownAccessibilityElementBuilder.h"
 #import "AccessibilityInfo.h"
+#import "ENRMVerifiedText.h"
 #include <TargetConditionals.h>
 
 typedef NS_ENUM(NSInteger, ElementType) { ElementTypeText, ElementTypeLink, ElementTypeImage };
+
+#if !TARGET_OS_OSX
+@interface ENRMVerifiedTextAccessibilityElement : UIAccessibilityElement
+@property (nonatomic, copy) NSString *spanId;
+@end
+
+@implementation ENRMVerifiedTextAccessibilityElement
+
+- (BOOL)accessibilityActivate
+{
+  [(id<ENRMVerifiedTextPressing>)self.accessibilityContainer pressVerifiedText:_spanId];
+  return YES;
+}
+
+@end
+#endif
 
 @implementation MarkdownAccessibilityElementBuilder
 
@@ -31,7 +48,8 @@ typedef NS_ENUM(NSInteger, ElementType) { ElementTypeText, ElementTypeLink, Elem
     if (trimmed.length > 0) {
       NSArray *links = [self linksInRange:paragraphRange info:info];
       NSArray *images = [self imagesInRange:paragraphRange info:info];
-      NSArray *specials = [links arrayByAddingObjectsFromArray:images];
+      NSArray *verifiedTexts = [self verifiedTextsInRange:paragraphRange ofText:textView.attributedText];
+      NSArray *specials = [[links arrayByAddingObjectsFromArray:images] arrayByAddingObjectsFromArray:verifiedTexts];
 
       NSInteger level = [self headingLevelForRange:paragraphRange info:info];
       NSDictionary *list = [self listItemInfoForRange:paragraphRange info:info];
@@ -101,6 +119,18 @@ typedef NS_ENUM(NSInteger, ElementType) { ElementTypeText, ElementTypeLink, Elem
                                                    view:textView
                                               container:container]];
       }
+    }
+
+    ENRMVerifiedText *verifiedText = item[@"verifiedText"];
+    if (verifiedText) {
+      [elements addObject:[self elementForVerifiedText:verifiedText
+                                                 words:item[@"words"]
+                                                 frame:[self frameForRange:itemRange
+                                                                inTextView:textView
+                                                                 container:container]
+                                             container:container]];
+      segmentStart = NSMaxRange(itemRange);
+      continue;
     }
 
     BOOL isImg = item[@"altText"] != nil;
@@ -178,6 +208,20 @@ typedef NS_ENUM(NSInteger, ElementType) { ElementTypeText, ElementTypeLink, Elem
   return el;
 }
 
++ (UIAccessibilityElement *)elementForVerifiedText:(ENRMVerifiedText *)verifiedText
+                                             words:(NSString *)words
+                                             frame:(CGRect)frame
+                                         container:(id)container
+{
+  ENRMVerifiedTextAccessibilityElement *element =
+      [[ENRMVerifiedTextAccessibilityElement alloc] initWithAccessibilityContainer:container];
+  element.spanId = verifiedText.spanId;
+  element.accessibilityLabel = [NSString stringWithFormat:@"%@, %@", words, verifiedText.label];
+  element.accessibilityTraits = UIAccessibilityTraitButton;
+  element.accessibilityFrameInContainerSpace = frame;
+  return element;
+}
+
 #pragma mark - Helpers
 
 + (NSString *)formatListAnnouncement:(NSDictionary *)info
@@ -244,6 +288,29 @@ typedef NS_ENUM(NSInteger, ElementType) { ElementTypeText, ElementTypeLink, Elem
     }
   }
   return images;
+}
+
++ (NSArray *)verifiedTextsInRange:(NSRange)range ofText:(NSAttributedString *)text
+{
+  NSMutableArray *verifiedTexts = [NSMutableArray array];
+  [text enumerateAttribute:ENRMVerifiedTextAttributeName
+                   inRange:range
+                   options:0
+                usingBlock:^(ENRMVerifiedText *verifiedText, NSRange words, BOOL *stop) {
+                  if (!verifiedText)
+                    return;
+                  NSRange place;
+                  [text attribute:ENRMVerifiedTextPlaceAttributeName
+                                    atIndex:NSMaxRange(words)
+                      longestEffectiveRange:&place
+                                    inRange:range];
+                  [verifiedTexts addObject:@{
+                    @"range" : [NSValue valueWithRange:NSUnionRange(words, place)],
+                    @"words" : [text.string substringWithRange:words],
+                    @"verifiedText" : verifiedText
+                  }];
+                }];
+  return verifiedTexts;
 }
 
 + (NSDictionary *)listItemInfoForRange:(NSRange)range info:(AccessibilityInfo *)info

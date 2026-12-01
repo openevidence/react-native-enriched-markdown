@@ -12,7 +12,10 @@ static const CGFloat kIconGapBesideBodyText = 6.0;
 - (instancetype)initWithAttributes:(NSDictionary<NSString *, NSString *> *)attributes font:(UIFont *)font
 {
   if (self = [super init]) {
-    _checked = attributes[@"label"].length > 0;
+    _spanId = [attributes[@"id"] copy];
+    _label = [attributes[@"label"] copy] ?: @"";
+    _checked = _label.length > 0;
+    _open = [attributes[@"open"] isEqualToString:@"true"];
     _iconSide = kIconSideBesideBodyText * font.pointSize / kBodyTextSize;
     _placeWidth = _iconSide + kIconGapBesideBodyText * font.pointSize / kBodyTextSize;
   }

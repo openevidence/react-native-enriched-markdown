@@ -8,6 +8,8 @@ static const CGFloat kUnderlineGapBelowDescender = 2.0;
 static const CGFloat kUnderlineDots[] = {1.0, 1.0};
 static const CGFloat kIconGrid = 22.0;
 static const CGFloat kIconCornerRadius = 5.0;
+static const CGFloat kOpenRingWidth = 3.0;
+static const CGFloat kOpenRingOpacity = 0.3;
 
 static UIFont *ENRMFontOfGlyph(NSLayoutManager *layoutManager, NSUInteger glyph)
 {
@@ -86,21 +88,21 @@ static BOOL ENRMGlyphRunsRightToLeft(NSLayoutManager *layoutManager, NSUInteger 
   CGContextTranslateCTM(context, origin.x, origin.y);
   CGContextSetStrokeColorWithColor(context, [_config verifiedTextColor].CGColor);
   CGContextSetLineWidth(context, kUnderlineThickness);
-  CGContextSetLineDash(context, 0, kUnderlineDots, 2);
 
   NSRange shown = [layoutManager characterRangeForGlyphRange:glyphsToShow actualGlyphRange:NULL];
   [layoutManager.textStorage enumerateAttribute:ENRMVerifiedTextAttributeName
                                         inRange:shown
                                         options:0
                                      usingBlock:^(ENRMVerifiedText *check, NSRange words, BOOL *stop) {
-                                       if (check) {
-                                         [self addUnderlinesOfWords:words
-                                                      layoutManager:layoutManager
-                                                      textContainer:textContainer
-                                                          toContext:context];
-                                       }
+                                       if (!check)
+                                         return;
+                                       CGContextSetLineDash(context, 0, kUnderlineDots, check.isOpen ? 0 : 2);
+                                       [self addUnderlinesOfWords:words
+                                                    layoutManager:layoutManager
+                                                    textContainer:textContainer
+                                                        toContext:context];
+                                       CGContextStrokePath(context);
                                      }];
-  CGContextStrokePath(context);
   CGContextRestoreGState(context);
 }
 
@@ -148,7 +150,7 @@ static BOOL ENRMGlyphRunsRightToLeft(NSLayoutManager *layoutManager, NSUInteger 
                                       CGContextSaveGState(context);
                                       CGContextTranslateCTM(context, origin.x + corner.x, origin.y + corner.y);
                                       CGContextScaleCTM(context, scale, scale);
-                                      [self drawIcon];
+                                      [self drawIconOfCheck:check];
                                       CGContextRestoreGState(context);
                                     }];
 }
@@ -168,15 +170,21 @@ static BOOL ENRMGlyphRunsRightToLeft(NSLayoutManager *layoutManager, NSUInteger 
   return CGPointMake(x, y);
 }
 
-- (void)drawIcon
+- (void)drawIconOfCheck:(ENRMVerifiedText *)check
 {
   RCTUIColor *color = [_config verifiedTextColor];
+  CGRect square = CGRectMake(0, 0, kIconGrid, kIconGrid);
   CGRect page = CGRectMake(5.9, 3.5, 10.4, 15.0);
   CGRect longLine = CGRectMake(8.0, 6.2, 6.2, 1.4);
   CGRect shortLine = CGRectMake(8.0, 9.0, 4.1, 1.4);
 
+  if (check.isOpen) {
+    CGRect ring = CGRectInset(square, -kOpenRingWidth, -kOpenRingWidth);
+    [[color colorWithAlphaComponent:kOpenRingOpacity] setFill];
+    [UIBezierPathWithRoundedRect(ring, kIconCornerRadius + kOpenRingWidth) fill];
+  }
   [color setFill];
-  [UIBezierPathWithRoundedRect(CGRectMake(0, 0, kIconGrid, kIconGrid), kIconCornerRadius) fill];
+  [UIBezierPathWithRoundedRect(square, kIconCornerRadius) fill];
   [[RCTUIColor whiteColor] setFill];
   [UIBezierPathWithRoundedRect(page, 2.0) fill];
   [color setFill];
