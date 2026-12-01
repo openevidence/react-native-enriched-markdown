@@ -1,10 +1,13 @@
 #import "VerifiedTextDrawer.h"
 #import "ENRMVerifiedText.h"
+#import "ENRMVerifiedTextPlace.h"
 #import "StyleConfig.h"
 
 static const CGFloat kUnderlineThickness = 1.0;
 static const CGFloat kUnderlineGapBelowDescender = 2.0;
 static const CGFloat kUnderlineDots[] = {1.0, 1.0};
+static const CGFloat kIconGrid = 22.0;
+static const CGFloat kIconCornerRadius = 5.0;
 
 static UIFont *ENRMFontOfGlyph(NSLayoutManager *layoutManager, NSUInteger glyph)
 {
@@ -45,6 +48,17 @@ static CGFloat ENRMUnderlineTop(NSLayoutManager *layoutManager, NSUInteger glyph
   CGFloat belowTails = ENRMBaselineOfGlyph(layoutManager, glyph) - ENRMFontOfGlyph(layoutManager, glyph).descender +
                        kUnderlineGapBelowDescender;
   return MIN(belowTails, ENRMLowestDrawableY(layoutManager, glyph) - kUnderlineThickness);
+}
+
+static BOOL ENRMGlyphRunsRightToLeft(NSLayoutManager *layoutManager, NSUInteger glyph)
+{
+  unsigned char bidiLevel = 0;
+  [layoutManager getGlyphsInRange:NSMakeRange(glyph, 1)
+                           glyphs:NULL
+                       properties:NULL
+                 characterIndexes:NULL
+                       bidiLevels:&bidiLevel];
+  return bidiLevel % 2 == 1;
 }
 
 @implementation VerifiedTextDrawer {
@@ -110,6 +124,73 @@ static CGFloat ENRMUnderlineTop(NSLayoutManager *layoutManager, NSUInteger glyph
                                                  }];
       };
   [layoutManager enumerateLineFragmentsForGlyphRange:glyphs usingBlock:addUnderlinesOnLine];
+}
+
+- (void)drawIconsForGlyphRange:(NSRange)glyphsToShow
+                 layoutManager:(NSLayoutManager *)layoutManager
+                 textContainer:(NSTextContainer *)textContainer
+                       atPoint:(CGPoint)origin
+{
+  CGContextRef context = UIGraphicsGetCurrentContext();
+  if (!context)
+    return;
+
+  NSRange shown = [layoutManager characterRangeForGlyphRange:glyphsToShow actualGlyphRange:NULL];
+  [ENRMVerifiedTextPlace enumeratePlacesInText:layoutManager.textStorage
+                                         range:shown
+                                    usingBlock:^(ENRMVerifiedText *check, NSUInteger box) {
+                                      CGPoint corner =
+                                          [self iconCornerOfCheck:check
+                                                   inPlaceAtGlyph:[layoutManager glyphIndexForCharacterAtIndex:box]
+                                                    layoutManager:layoutManager
+                                                    textContainer:textContainer];
+                                      CGFloat scale = check.iconSide / kIconGrid;
+                                      CGContextSaveGState(context);
+                                      CGContextTranslateCTM(context, origin.x + corner.x, origin.y + corner.y);
+                                      CGContextScaleCTM(context, scale, scale);
+                                      [self drawIcon];
+                                      CGContextRestoreGState(context);
+                                    }];
+}
+
+- (CGPoint)iconCornerOfCheck:(ENRMVerifiedText *)check
+              inPlaceAtGlyph:(NSUInteger)glyph
+               layoutManager:(NSLayoutManager *)layoutManager
+               textContainer:(NSTextContainer *)textContainer
+{
+  CGRect place = [layoutManager boundingRectForGlyphRange:NSMakeRange(glyph, 1) inTextContainer:textContainer];
+  BOOL spanIsOnTheRight = ENRMGlyphRunsRightToLeft(layoutManager, glyph);
+  CGFloat x = spanIsOnTheRight ? CGRectGetMinX(place) : CGRectGetMaxX(place) - check.iconSide;
+  CGFloat middleOfSmallLetters =
+      ENRMBaselineOfGlyph(layoutManager, glyph) - ENRMFontOfGlyph(layoutManager, glyph).xHeight / 2.0;
+  CGFloat y =
+      MIN(middleOfSmallLetters - check.iconSide / 2.0, ENRMLowestDrawableY(layoutManager, glyph) - check.iconSide);
+  return CGPointMake(x, y);
+}
+
+- (void)drawIcon
+{
+  RCTUIColor *color = [_config verifiedTextColor];
+  CGRect page = CGRectMake(5.9, 3.5, 10.4, 15.0);
+  CGRect longLine = CGRectMake(8.0, 6.2, 6.2, 1.4);
+  CGRect shortLine = CGRectMake(8.0, 9.0, 4.1, 1.4);
+
+  [color setFill];
+  [UIBezierPathWithRoundedRect(CGRectMake(0, 0, kIconGrid, kIconGrid), kIconCornerRadius) fill];
+  [[RCTUIColor whiteColor] setFill];
+  [UIBezierPathWithRoundedRect(page, 2.0) fill];
+  [color setFill];
+  [UIBezierPathWithRoundedRect(longLine, 0.7) fill];
+  [UIBezierPathWithRoundedRect(shortLine, 0.7) fill];
+
+  UIBezierPath *tick = [UIBezierPath bezierPath];
+  [tick moveToPoint:CGPointMake(7.6, 13.5)];
+  BezierPathAddLine(tick, CGPointMake(9.9, 15.8));
+  BezierPathAddLine(tick, CGPointMake(14.9, 11.3));
+  tick.lineWidth = 1.9;
+  BezierPathSetRoundStyle(tick);
+  [color setStroke];
+  [tick stroke];
 }
 
 @end

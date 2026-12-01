@@ -51,6 +51,25 @@
                                           atPoint:origin];
 }
 
+- (void)drawGlyphsForGlyphRange:(NSRange)glyphsToShow atPoint:(CGPoint)origin
+{
+  [super drawGlyphsForGlyphRange:glyphsToShow atPoint:origin];
+
+  StyleConfig *config = self.config;
+  if (!config || self.textStorage.length == 0)
+    return;
+
+  NSTextContainer *textContainer = [self textContainerForGlyphAtIndex:glyphsToShow.location effectiveRange:NULL];
+  if (!textContainer)
+    return;
+
+  VerifiedTextDrawer *verifiedTextDrawer = [self getVerifiedTextDrawerWithConfig:config];
+  [verifiedTextDrawer drawIconsForGlyphRange:glyphsToShow
+                               layoutManager:self
+                               textContainer:textContainer
+                                     atPoint:origin];
+}
+
 #pragma mark - Safe Property Accessors
 
 // We split these into explicit methods to avoid the 'code 257' pointer corruption

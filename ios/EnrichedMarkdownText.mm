@@ -420,6 +420,7 @@ using namespace facebook::react;
   [cursorAttrs removeObjectForKey:@"linkURL"];
   [cursorAttrs removeObjectForKey:@"citationNumbers"];
   [cursorAttrs removeObjectForKey:ENRMVerifiedTextAttributeName];
+  [cursorAttrs removeObjectForKey:ENRMVerifiedTextPlaceAttributeName];
 
   // The leading space gives the cursor breathing room from the preceding text.
   NSAttributedString *cursorChar = [[NSAttributedString alloc] initWithString:@" ▌" attributes:cursorAttrs];

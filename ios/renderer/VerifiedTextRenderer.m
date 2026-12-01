@@ -1,5 +1,6 @@
 #import "VerifiedTextRenderer.h"
 #import "ENRMVerifiedText.h"
+#import "ENRMVerifiedTextPlace.h"
 #import "RendererFactory.h"
 
 @implementation VerifiedTextRenderer {
@@ -20,10 +21,14 @@
   [_rendererFactory renderChildrenOfNode:node into:output context:context];
 
   NSRange words = NSMakeRange(start, output.length - start);
-  ENRMVerifiedText *check = [[ENRMVerifiedText alloc] initWithAttributes:node.attributes];
-  if (check.isChecked) {
-    [output addAttribute:ENRMVerifiedTextAttributeName value:check range:words];
-  }
+  NSDictionary *lookOfText = [context getTextAttributes];
+  ENRMVerifiedText *check = [[ENRMVerifiedText alloc] initWithAttributes:node.attributes
+                                                                    font:lookOfText[NSFontAttributeName]];
+  if (!check.isChecked)
+    return;
+
+  [output addAttribute:ENRMVerifiedTextAttributeName value:check range:words];
+  [output appendAttributedString:[ENRMVerifiedTextPlace placeOfCheck:check attributes:lookOfText]];
 }
 
 @end

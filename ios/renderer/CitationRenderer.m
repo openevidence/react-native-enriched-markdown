@@ -1,5 +1,6 @@
 #import "CitationRenderer.h"
 #import "CitationChipAttachment.h"
+#import "ENRMVerifiedText.h"
 #import "MarkdownASTNode.h"
 #import "RenderContext.h"
 #import "RendererFactory.h"
@@ -41,7 +42,10 @@
     surroundingAttrs = [output attributesAtIndex:output.length - 1 effectiveRange:NULL];
     unichar lastChar = [output.string characterAtIndex:output.length - 1];
     if (![[NSCharacterSet whitespaceAndNewlineCharacterSet] characterIsMember:lastChar]) {
-      [output appendAttributedString:[[NSAttributedString alloc] initWithString:@" " attributes:surroundingAttrs]];
+      // After a span the last character is its check's place, which the space must not join.
+      NSMutableDictionary *spaceAttrs = [surroundingAttrs mutableCopy];
+      [spaceAttrs removeObjectForKey:ENRMVerifiedTextPlaceAttributeName];
+      [output appendAttributedString:[[NSAttributedString alloc] initWithString:@" " attributes:spaceAttrs]];
     }
   }
 

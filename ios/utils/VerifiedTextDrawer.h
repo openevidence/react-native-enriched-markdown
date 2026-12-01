@@ -11,4 +11,9 @@
                       textContainer:(NSTextContainer *)textContainer
                             atPoint:(CGPoint)origin;
 
+- (void)drawIconsForGlyphRange:(NSRange)glyphsToShow
+                 layoutManager:(NSLayoutManager *)layoutManager
+                 textContainer:(NSTextContainer *)textContainer
+                       atPoint:(CGPoint)origin;
+
 @end
