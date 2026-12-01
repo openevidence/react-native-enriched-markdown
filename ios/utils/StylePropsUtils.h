@@ -1088,5 +1088,13 @@ BOOL applyMarkdownStyleToConfig(StyleConfig *config, const MarkdownStyle &newSty
     changed = YES;
   }
 
+  // ── Verified text ────────────────────────────────────────────────────────
+
+  if (newStyle.verifiedText.color != oldStyle.verifiedText.color) {
+    RCTUIColor *color = RCTUIColorFromSharedColor(newStyle.verifiedText.color);
+    [config setVerifiedTextColor:color];
+    changed = YES;
+  }
+
   return changed;
 }

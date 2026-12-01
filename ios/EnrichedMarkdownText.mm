@@ -10,6 +10,7 @@
 #import "ENRMTailFadeInAnimator.h"
 #import "ENRMTextRenderer.h"
 #import "ENRMTextViewSetup.h"
+#import "ENRMVerifiedText.h"
 #import "EditMenuUtils.h"
 #import "FontScaleObserver.h"
 #import "FontUtils.h"
@@ -418,6 +419,7 @@ using namespace facebook::react;
   [cursorAttrs removeObjectForKey:NSAttachmentAttributeName];
   [cursorAttrs removeObjectForKey:@"linkURL"];
   [cursorAttrs removeObjectForKey:@"citationNumbers"];
+  [cursorAttrs removeObjectForKey:ENRMVerifiedTextAttributeName];
 
   // The leading space gives the cursor breathing room from the preceding text.
   NSAttributedString *cursorChar = [[NSAttributedString alloc] initWithString:@" ▌" attributes:cursorAttrs];

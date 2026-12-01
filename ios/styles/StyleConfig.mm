@@ -231,6 +231,8 @@ static inline NSString *normalizedFontWeight(NSString *fontWeight)
   RCTUIColor *_citationColor;
   CGFloat _citationFontSize;
   CGFloat _citationBorderRadius;
+  // Verified text properties
+  RCTUIColor *_verifiedTextColor;
 }
 
 - (instancetype)init
@@ -268,6 +270,7 @@ static inline NSString *normalizedFontWeight(NSString *fontWeight)
   _citationColor = [RCTUIColor colorWithRed:0.196 green:0.192 blue:0.188 alpha:1.0];           // ~#323130
   _citationFontSize = 11.0;
   _citationBorderRadius = 999.0; // pill shape
+  _verifiedTextColor = [RCTUIColor colorWithRed:0.365 green:0.651 blue:0.420 alpha:1.0];
   return self;
 }
 
@@ -512,6 +515,7 @@ static inline NSString *normalizedFontWeight(NSString *fontWeight)
   copy->_citationColor = [_citationColor copy];
   copy->_citationFontSize = _citationFontSize;
   copy->_citationBorderRadius = _citationBorderRadius;
+  copy->_verifiedTextColor = [_verifiedTextColor copy];
 
   return copy;
 }
@@ -2447,6 +2451,18 @@ static const CGFloat kDefaultMinGap = 4.0;
 - (void)setCitationBorderRadius:(CGFloat)newValue
 {
   _citationBorderRadius = newValue;
+}
+
+#pragma mark - Verified text
+
+- (RCTUIColor *)verifiedTextColor
+{
+  return _verifiedTextColor;
+}
+
+- (void)setVerifiedTextColor:(RCTUIColor *)newValue
+{
+  _verifiedTextColor = newValue;
 }
 
 @end

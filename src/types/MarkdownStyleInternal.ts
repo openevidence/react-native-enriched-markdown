@@ -151,6 +151,10 @@ interface CitationStyleInternal {
   borderRadius: number;
 }
 
+interface VerifiedTextStyleInternal {
+  color: string;
+}
+
 export interface MarkdownStyleInternal {
   paragraph: ParagraphStyleInternal;
   h1: HeadingStyleInternal;
@@ -177,4 +181,5 @@ export interface MarkdownStyleInternal {
   inlineMath: InlineMathStyleInternal;
   spoiler: SpoilerStyleInternal;
   citation: CitationStyleInternal;
+  verifiedText: VerifiedTextStyleInternal;
 }

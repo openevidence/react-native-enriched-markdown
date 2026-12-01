@@ -2003,6 +2003,40 @@ static inline folly::dynamic toDynamic(const EnrichedMarkdownMarkdownStyleCitati
 }
 #endif
 
+struct EnrichedMarkdownMarkdownStyleVerifiedTextStruct {
+  SharedColor color{};
+
+
+#ifdef RN_SERIALIZABLE_STATE
+  bool operator==(const EnrichedMarkdownMarkdownStyleVerifiedTextStruct&) const = default;
+
+  folly::dynamic toDynamic() const {
+    folly::dynamic result = folly::dynamic::object();
+    result["color"] = ::facebook::react::toDynamic(color);
+    return result;
+  }
+#endif
+};
+
+static inline void fromRawValue(const PropsParserContext& context, const RawValue &value, EnrichedMarkdownMarkdownStyleVerifiedTextStruct &result) {
+  auto map = (std::unordered_map<std::string, RawValue>)value;
+
+  auto tmp_color = map.find("color");
+  if (tmp_color != map.end()) {
+    fromRawValue(context, tmp_color->second, result.color);
+  }
+}
+
+static inline std::string toString(const EnrichedMarkdownMarkdownStyleVerifiedTextStruct &value) {
+  return "[Object EnrichedMarkdownMarkdownStyleVerifiedTextStruct]";
+}
+
+#ifdef RN_SERIALIZABLE_STATE
+static inline folly::dynamic toDynamic(const EnrichedMarkdownMarkdownStyleVerifiedTextStruct &value) {
+  return value.toDynamic();
+}
+#endif
+
 struct EnrichedMarkdownMarkdownStyleStruct {
   EnrichedMarkdownMarkdownStyleParagraphStruct paragraph{};
   EnrichedMarkdownMarkdownStyleH1Struct h1{};
@@ -2029,6 +2063,7 @@ struct EnrichedMarkdownMarkdownStyleStruct {
   EnrichedMarkdownMarkdownStyleInlineMathStruct inlineMath{};
   EnrichedMarkdownMarkdownStyleSpoilerStruct spoiler{};
   EnrichedMarkdownMarkdownStyleCitationStruct citation{};
+  EnrichedMarkdownMarkdownStyleVerifiedTextStruct verifiedText{};
 
 
 #ifdef RN_SERIALIZABLE_STATE
@@ -2061,6 +2096,7 @@ struct EnrichedMarkdownMarkdownStyleStruct {
     result["inlineMath"] = ::facebook::react::toDynamic(inlineMath);
     result["spoiler"] = ::facebook::react::toDynamic(spoiler);
     result["citation"] = ::facebook::react::toDynamic(citation);
+    result["verifiedText"] = ::facebook::react::toDynamic(verifiedText);
     return result;
   }
 #endif
@@ -2168,6 +2204,10 @@ static inline void fromRawValue(const PropsParserContext& context, const RawValu
   auto tmp_citation = map.find("citation");
   if (tmp_citation != map.end()) {
     fromRawValue(context, tmp_citation->second, result.citation);
+  }
+  auto tmp_verifiedText = map.find("verifiedText");
+  if (tmp_verifiedText != map.end()) {
+    fromRawValue(context, tmp_verifiedText->second, result.verifiedText);
   }
 }
 
@@ -3947,6 +3987,40 @@ static inline folly::dynamic toDynamic(const EnrichedMarkdownTextMarkdownStyleCi
 }
 #endif
 
+struct EnrichedMarkdownTextMarkdownStyleVerifiedTextStruct {
+  SharedColor color{};
+
+
+#ifdef RN_SERIALIZABLE_STATE
+  bool operator==(const EnrichedMarkdownTextMarkdownStyleVerifiedTextStruct&) const = default;
+
+  folly::dynamic toDynamic() const {
+    folly::dynamic result = folly::dynamic::object();
+    result["color"] = ::facebook::react::toDynamic(color);
+    return result;
+  }
+#endif
+};
+
+static inline void fromRawValue(const PropsParserContext& context, const RawValue &value, EnrichedMarkdownTextMarkdownStyleVerifiedTextStruct &result) {
+  auto map = (std::unordered_map<std::string, RawValue>)value;
+
+  auto tmp_color = map.find("color");
+  if (tmp_color != map.end()) {
+    fromRawValue(context, tmp_color->second, result.color);
+  }
+}
+
+static inline std::string toString(const EnrichedMarkdownTextMarkdownStyleVerifiedTextStruct &value) {
+  return "[Object EnrichedMarkdownTextMarkdownStyleVerifiedTextStruct]";
+}
+
+#ifdef RN_SERIALIZABLE_STATE
+static inline folly::dynamic toDynamic(const EnrichedMarkdownTextMarkdownStyleVerifiedTextStruct &value) {
+  return value.toDynamic();
+}
+#endif
+
 struct EnrichedMarkdownTextMarkdownStyleStruct {
   EnrichedMarkdownTextMarkdownStyleParagraphStruct paragraph{};
   EnrichedMarkdownTextMarkdownStyleH1Struct h1{};
@@ -3973,6 +4047,7 @@ struct EnrichedMarkdownTextMarkdownStyleStruct {
   EnrichedMarkdownTextMarkdownStyleInlineMathStruct inlineMath{};
   EnrichedMarkdownTextMarkdownStyleSpoilerStruct spoiler{};
   EnrichedMarkdownTextMarkdownStyleCitationStruct citation{};
+  EnrichedMarkdownTextMarkdownStyleVerifiedTextStruct verifiedText{};
 
 
 #ifdef RN_SERIALIZABLE_STATE
@@ -4005,6 +4080,7 @@ struct EnrichedMarkdownTextMarkdownStyleStruct {
     result["inlineMath"] = ::facebook::react::toDynamic(inlineMath);
     result["spoiler"] = ::facebook::react::toDynamic(spoiler);
     result["citation"] = ::facebook::react::toDynamic(citation);
+    result["verifiedText"] = ::facebook::react::toDynamic(verifiedText);
     return result;
   }
 #endif
@@ -4112,6 +4188,10 @@ static inline void fromRawValue(const PropsParserContext& context, const RawValu
   auto tmp_citation = map.find("citation");
   if (tmp_citation != map.end()) {
     fromRawValue(context, tmp_citation->second, result.citation);
+  }
+  auto tmp_verifiedText = map.find("verifiedText");
+  if (tmp_verifiedText != map.end()) {
+    fromRawValue(context, tmp_verifiedText->second, result.verifiedText);
   }
 }
 

@@ -36,6 +36,8 @@ extern void *kCodeBlockBackgroundKey;
 // Used by TextViewLayoutManager for citation chip background drawing
 extern void *kCitationBackgroundKey;
 
+extern void *kVerifiedTextDrawerKey;
+
 // Custom attribute keys for markdown type tracking (used for Copy Markdown)
 extern NSString *const MarkdownTypeAttributeName;
 

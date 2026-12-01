@@ -5,6 +5,7 @@
 #import "ListMarkerDrawer.h"
 #import "RuntimeKeys.h"
 #import "StyleConfig.h"
+#import "VerifiedTextDrawer.h"
 #import <objc/runtime.h>
 
 @implementation TextViewLayoutManager
@@ -42,6 +43,12 @@
 
   ListMarkerDrawer *markerDrawer = [self getListMarkerDrawerWithConfig:config];
   [markerDrawer drawMarkersForGlyphRange:glyphsToShow layoutManager:self textContainer:textContainer atPoint:origin];
+
+  VerifiedTextDrawer *verifiedTextDrawer = [self getVerifiedTextDrawerWithConfig:config];
+  [verifiedTextDrawer drawUnderlinesForGlyphRange:glyphsToShow
+                                    layoutManager:self
+                                    textContainer:textContainer
+                                          atPoint:origin];
 }
 
 #pragma mark - Safe Property Accessors
@@ -79,6 +86,16 @@
   return obj;
 }
 
+- (VerifiedTextDrawer *)getVerifiedTextDrawerWithConfig:(StyleConfig *)config
+{
+  VerifiedTextDrawer *obj = objc_getAssociatedObject(self, kVerifiedTextDrawerKey);
+  if (!obj) {
+    obj = [[VerifiedTextDrawer alloc] initWithConfig:config];
+    objc_setAssociatedObject(self, kVerifiedTextDrawerKey, obj, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+  }
+  return obj;
+}
+
 - (CodeBlockBackground *)getCodeBlockBackgroundWithConfig:(StyleConfig *)config
 {
   CodeBlockBackground *obj = objc_getAssociatedObject(self, kCodeBlockBackgroundKey);
@@ -103,6 +120,7 @@
   objc_setAssociatedObject(self, kCodeBlockBackgroundKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
   objc_setAssociatedObject(self, kBlockquoteBorderKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
   objc_setAssociatedObject(self, kListMarkerDrawerKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+  objc_setAssociatedObject(self, kVerifiedTextDrawerKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
   objc_setAssociatedObject(self, kStyleConfigKey, config, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 

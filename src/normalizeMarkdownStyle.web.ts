@@ -202,6 +202,7 @@ const DEFAULT_NORMALIZED_STYLE: MarkdownStyleInternal = Object.freeze({
     fontSize: 0,
     borderRadius: 999,
   },
+  verifiedText: { color: '#5DA66B' },
 });
 
 const refCache = new WeakMap<MarkdownStyle, MarkdownStyleInternal>();

@@ -5,6 +5,7 @@
 ## Fork Changes
 
 - **Citation chips** — `[[numbers|label|faviconUrl]]` rendered as styled pill chips with async favicon loading
+- **Verified text (iOS)** — `<verified-text id="…" label="…">words</verified-text>` marks words that carry a check
 - **Tail fade-in streaming animation** — canvas overlay approach on both platforms (600ms smoothstep)
 - **Display math (CommonMark)** — `$$...$$` block math in the single-view rendering path
 - **Android touch handling** — gesture arbitration between links/citations, scroll, and drawer
@@ -35,6 +36,8 @@ Where the caller turns `Md4cFlags.verifiedText` on (the iOS CommonMark view does
 **Rendering:** `RendererFactory.m` maps AST node types to renderer classes. Each renderer (`ParagraphRenderer`, `HeadingRenderer`, `CitationRenderer`, etc.) appends styled attributed string ranges to a shared `NSMutableAttributedString`. The `TextViewLayoutManager.mm` subclass of `NSLayoutManager` draws custom backgrounds (code blocks, blockquotes) in `drawBackgroundForGlyphRange:`.
 
 **Citation chips:** `CitationChipAttachment` is an `NSTextAttachment` subclass. It draws the chip (pill background, circular favicon, label) via CoreGraphics in `imageForBounds:textContainer:characterIndex:`. Chip images are cached globally by `NSCache`. Favicons are loaded asynchronously via `NSURLSession` and cached separately; on completion, `invalidateDisplayForCharacterRange:` triggers a re-composite without relayout.
+
+**Verified text:** a `<verified-text>` tag with a `label` is a checked span. `VerifiedTextRenderer` marks its words with an `ENRMVerifiedText`, and `VerifiedTextDrawer` draws a dotted underline under them in `drawBackgroundForGlyphRange:`, in `markdownStyle.verifiedText.color`.
 
 **Streaming animation:** `ENRMTailFadeInAnimator` uses a canvas overlay approach. A transparent `ENRMFadeOverlayView` is added as a subview of the text view. On each `CADisplayLink` frame, the overlay's `drawRect:` uses `NSLayoutManager` line fragment enumeration to compute per-line rectangles for each active fade group, filling them with the resolved background color at a fading alpha (smoothstep easing). Text is always rendered at full opacity — the overlay simply covers and reveals it. This avoids any `NSTextStorage` mutations during animation.
 

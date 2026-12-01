@@ -5,6 +5,7 @@
 #import "CodeRenderer.h"
 #import "ENRMImageRenderer.h"
 #import "EmphasisRenderer.h"
+#import "VerifiedTextRenderer.h"
 
 #import "ENRMFeatureFlags.h"
 
@@ -112,6 +113,8 @@
       return [[ENRMSpoilerRenderer alloc] initWithRendererFactory:self config:_config];
     case MarkdownNodeTypeCitation:
       return [[CitationRenderer alloc] initWithRendererFactory:self config:_config];
+    case MarkdownNodeTypeVerifiedText:
+      return [[VerifiedTextRenderer alloc] initWithRendererFactory:self config:_config];
     default:
       return nil;
   }

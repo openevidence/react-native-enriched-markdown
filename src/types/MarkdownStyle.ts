@@ -195,6 +195,11 @@ interface CitationStyle {
   borderRadius?: number;
 }
 
+interface VerifiedTextStyle {
+  /** Color of the underline and the check. */
+  color?: string;
+}
+
 export interface MarkdownStyle {
   paragraph?: ParagraphStyle;
   h1?: HeadingStyle;
@@ -221,6 +226,7 @@ export interface MarkdownStyle {
   inlineMath?: InlineMathStyle;
   spoiler?: SpoilerStyle;
   citation?: CitationStyle;
+  verifiedText?: VerifiedTextStyle;
 }
 
 /**

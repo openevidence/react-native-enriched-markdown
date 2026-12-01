@@ -123,6 +123,9 @@ interface CitationStyleInternal {
     fontSize: CodegenTypes.Float;
     borderRadius: CodegenTypes.Float;
 }
+interface VerifiedTextStyleInternal {
+    color: ColorValue;
+}
 export interface MarkdownStyleInternal {
     paragraph: ParagraphStyleInternal;
     h1: HeadingStyleInternal;
@@ -149,6 +152,7 @@ export interface MarkdownStyleInternal {
     inlineMath: InlineMathStyleInternal;
     spoiler: SpoilerStyleInternal;
     citation: CitationStyleInternal;
+    verifiedText: VerifiedTextStyleInternal;
 }
 export interface LinkPressEvent {
     url: string;
