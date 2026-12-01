@@ -98,6 +98,9 @@ static MarkdownASTNode *convertCppASTToObjC(std::shared_ptr<Markdown::MarkdownAS
     case Markdown::NodeType::Citation:
       objcType = MarkdownNodeTypeCitation;
       break;
+    case Markdown::NodeType::VerifiedText:
+      objcType = MarkdownNodeTypeVerifiedText;
+      break;
   }
 
   MarkdownASTNode *objcNode = [[MarkdownASTNode alloc] initWithType:objcType];
@@ -144,6 +147,7 @@ MarkdownASTNode *parseMarkdownWithCppParser(NSString *markdown, ENRMMd4cFlags *f
   cppFlags.underline = flags.underline;
   cppFlags.latexMath = flags.latexMath;
   cppFlags.singleTilde = flags.singleTilde;
+  cppFlags.verifiedText = flags.verifiedText;
 
   Markdown::MD4CParser parser;
   auto cppAST = parser.parse(cppMarkdown, cppFlags);

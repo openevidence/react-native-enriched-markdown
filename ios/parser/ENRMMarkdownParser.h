@@ -6,6 +6,7 @@
 @property (nonatomic, assign) BOOL underline;
 @property (nonatomic, assign) BOOL latexMath;
 @property (nonatomic, assign) BOOL singleTilde;
+@property (nonatomic, assign) BOOL verifiedText;
 
 + (instancetype)defaultFlags;
 

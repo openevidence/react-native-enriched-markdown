@@ -18,6 +18,8 @@ All platforms share a single C++ parser (`cpp/parser/MD4CParser.cpp`) built on [
 1. **Citation extraction** — walks text nodes looking for `[[...]]` patterns, splits them into `Text` + `Citation` AST nodes with `numbers`, `label`, and `faviconUrl` attributes.
 2. **Display math promotion** — promotes `LatexMathDisplay` nodes out of wrapping paragraphs so renderers see them as block-level elements.
 
+Where the caller turns `Md4cFlags.verifiedText` on (the iOS CommonMark view does), an inline `<verified-text id="…">words</verified-text>` tag becomes a `VerifiedText` node that keeps its quoted attributes. Elsewhere, and for a tag without an `id`, the tag is dropped like any unknown tag and its words stay. A block or span that ends closes the verified texts left open in it. `bash cpp/tests/run.sh` runs the parser's tests.
+
 ### React Native Layer (TypeScript)
 
 **`EnrichedMarkdownText`** (`src/native/EnrichedMarkdownText.tsx`) is the main component. It normalizes styles via an LRU cache (`normalizeMarkdownStyle.ts`), memoizes callbacks, and delegates to one of two native components depending on the `flavor` prop (CommonMark vs GitHub).
