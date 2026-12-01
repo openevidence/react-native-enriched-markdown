@@ -18,15 +18,18 @@ static const CGFloat kIconGapBesideBodyText = 6.0;
     _open = [attributes[@"open"] isEqualToString:@"true"];
     _iconSide = kIconSideBesideBodyText * font.pointSize / kBodyTextSize;
     _placeWidth = _iconSide + kIconGapBesideBodyText * font.pointSize / kBodyTextSize;
+    _underlineProgress = 1.0;
+    _placeProgress = _checked ? 1.0 : 0.0;
+    _iconProgress = 1.0;
   }
   return self;
 }
 
 - (CGFloat)keptRoom
 {
-  if (_checked || _placeStaysOpen)
+  if (_placeStaysOpen)
     return 0;
-  return _placeWidth;
+  return _placeWidth * (1.0 - _placeProgress);
 }
 
 @end

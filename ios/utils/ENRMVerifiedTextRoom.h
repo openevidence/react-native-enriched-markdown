@@ -9,6 +9,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)keep;
 - (void)keepIfWidthChanged;
 - (void)forget;
+- (void)followOpeningPlaces;
 
 @end
 

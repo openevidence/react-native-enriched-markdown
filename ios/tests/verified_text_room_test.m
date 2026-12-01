@@ -43,7 +43,9 @@ static NSAttributedString *chip(NSDictionary *attributes)
   return chip;
 }
 
-static NSTextStorage *textWithAwaitedSpans(Case test, NSString *text, CGFloat width)
+static const CGFloat kEveryCheckIn = 1;
+
+static NSTextStorage *textWithSpans(Case test, NSString *text, CGFloat width, CGFloat placeProgress)
 {
   NSMutableParagraphStyle *style = [[NSMutableParagraphStyle alloc] init];
   style.baseWritingDirection = test.rightToLeft ? NSWritingDirectionRightToLeft : NSWritingDirectionLeftToRight;
@@ -58,7 +60,11 @@ static NSTextStorage *textWithAwaitedSpans(Case test, NSString *text, CGFloat wi
     NSDictionary *attributes = @{NSFontAttributeName : font, NSParagraphStyleAttributeName : style};
     [storage appendAttributedString:[[NSAttributedString alloc] initWithString:pieces[index] attributes:attributes]];
     if (isSpan) {
-      ENRMVerifiedText *check = [[ENRMVerifiedText alloc] initWithAttributes:@{} font:font];
+      NSDictionary *tag = placeProgress > 0 ? @{@"label" : @"Checked"} : @{};
+      ENRMVerifiedText *check = [[ENRMVerifiedText alloc] initWithAttributes:tag font:font];
+      if (check.isChecked) {
+        check.placeProgress = placeProgress;
+      }
       [storage appendAttributedString:[ENRMVerifiedTextPlace placeOfCheck:check attributes:attributes]];
     }
     if (isSpan && test.chipAfterSpans) {
@@ -114,21 +120,26 @@ static BOOL isLaidOutToItsEnd(NSTextStorage *storage)
 
 static BOOL breaksAsWithEveryCheckIn(Case test, NSString *text, CGFloat width, CGFloat widthAfterTurn)
 {
+  BOOL sameLines = YES;
   NSString *firstText = test.textTheViewShowedBefore ? @(test.textTheViewShowedBefore) : text;
-  NSTextStorage *awaited = textWithAwaitedSpans(test, firstText, width);
-  NSTextContainer *container = awaited.layoutManagers.firstObject.textContainers.firstObject;
-  ENRMVerifiedTextRoom *room = [[ENRMVerifiedTextRoom alloc] initWithTextContainer:container];
-  [room keep];
-  if (test.textTheViewShowedBefore) {
-    [awaited setAttributedString:textWithAwaitedSpans(test, text, width)];
-    [room forget];
+  for (NSNumber *placeProgress in @[ @0.0, @0.37, @0.8 ]) {
+    NSTextStorage *kept = textWithSpans(test, firstText, width, placeProgress.doubleValue);
+    NSTextContainer *container = kept.layoutManagers.firstObject.textContainers.firstObject;
+    ENRMVerifiedTextRoom *room = [[ENRMVerifiedTextRoom alloc] initWithTextContainer:container];
+    [room keep];
+    if (test.textTheViewShowedBefore) {
+      [kept setAttributedString:textWithSpans(test, text, width, placeProgress.doubleValue)];
+      [room forget];
+      [room keepIfWidthChanged];
+    }
+    sameLines = sameLines && (placeProgress.doubleValue > 0 || showsNoGap(kept)) && isLaidOutToItsEnd(kept) &&
+                [lineStarts(kept) isEqualToArray:lineStarts(textWithSpans(test, text, width, kEveryCheckIn))];
+    container.size = CGSizeMake(widthAfterTurn, CGFLOAT_MAX);
     [room keepIfWidthChanged];
+    sameLines = sameLines &&
+                [lineStarts(kept) isEqualToArray:lineStarts(textWithSpans(test, text, widthAfterTurn, kEveryCheckIn))];
   }
-  BOOL sameLines = showsNoGap(awaited) && isLaidOutToItsEnd(awaited) &&
-                   [lineStarts(awaited) isEqualToArray:lineStarts(textWithAwaitedSpans(test, text, width))];
-  container.size = CGSizeMake(widthAfterTurn, CGFLOAT_MAX);
-  [room keepIfWidthChanged];
-  return sameLines && [lineStarts(awaited) isEqualToArray:lineStarts(textWithAwaitedSpans(test, text, widthAfterTurn))];
+  return sameLines;
 }
 
 static NSArray<NSString *> *typedWordByWord(NSString *text)

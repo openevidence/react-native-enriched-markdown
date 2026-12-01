@@ -20,6 +20,9 @@ extern NSAttributedStringKey const ENRMVerifiedTextPlaceAttributeName;
 @property (nonatomic, assign, readonly) CGFloat placeWidth;
 @property (nonatomic, assign) BOOL placeStaysOpen;
 @property (nonatomic, assign, readonly) CGFloat keptRoom;
+@property (nonatomic, assign) CGFloat underlineProgress;
+@property (nonatomic, assign) CGFloat placeProgress;
+@property (nonatomic, assign) CGFloat iconProgress;
 
 - (instancetype)initWithAttributes:(NSDictionary<NSString *, NSString *> *)attributes font:(UIFont *)font;
 

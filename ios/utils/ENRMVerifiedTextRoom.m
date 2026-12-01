@@ -63,6 +63,11 @@ static const CGFloat kSpareAfterText = 0.01;
   [self giveEveryPlaceWidth:^CGFloat(ENRMVerifiedText *check) { return check.placeWidth; }];
   [self blockLineEnds:@[]];
   _lines = [self linesOfSpansThatKeepRoom];
+  [self followOpeningPlaces];
+}
+
+- (void)followOpeningPlaces
+{
   [self giveEveryPlaceWidth:^CGFloat(ENRMVerifiedText *check) { return check.placeWidth - check.keptRoom; }];
   [self blockLineEnds:[self blocksAtLineEnds]];
 }

@@ -11,6 +11,7 @@
 #import "ENRMTextRenderer.h"
 #import "ENRMTextViewSetup.h"
 #import "ENRMVerifiedText.h"
+#import "ENRMVerifiedTextDrawIn.h"
 #import "ENRMVerifiedTextRoom.h"
 #import "EditMenuUtils.h"
 #import "FontScaleObserver.h"
@@ -72,6 +73,7 @@ using namespace facebook::react;
   NSUInteger _previousTextLength;
   ENRMTailFadeInAnimator *_fadeAnimator;
   ENRMVerifiedTextRoom *_verifiedTextRoom;
+  ENRMVerifiedTextDrawIn *_verifiedTextDrawIn;
 
   BOOL _trailingCursor;
   ENRMCursorBlinkAnimator *_cursorAnimator;
@@ -187,11 +189,13 @@ using namespace facebook::react;
 #endif
   ENRMConfigureMarkdownTextView(_textView);
   _verifiedTextRoom = [[ENRMVerifiedTextRoom alloc] initWithTextContainer:_textView.textContainer];
+  _verifiedTextDrawIn = [[ENRMVerifiedTextDrawIn alloc] init];
+  __weak EnrichedMarkdownText *weakSelf = self;
+  _verifiedTextDrawIn.onFrame = ^{ [weakSelf showChecksDrawingIn]; };
   _textView.delegate = self;
   _textView.hidden = YES;
 
 #if TARGET_OS_OSX
-  __weak EnrichedMarkdownText *weakSelf = self;
   ((ENRMContextMenuTextView *)_textView).contextMenuProvider =
       ^NSMenu *_Nullable(NSMenu *baseMenu, NSTextView *textView)
   {
@@ -355,6 +359,7 @@ using namespace facebook::react;
   [_cursorAnimator stop];
   _cursorRange = NSMakeRange(NSNotFound, 0);
 
+  [_verifiedTextDrawIn beginInText:attributedText typing:_streamingAnimation];
   _textView.attributedText = attributedText;
   [_verifiedTextRoom forget];
   _renderedMarkdown = [_cachedMarkdown copy];
@@ -674,6 +679,13 @@ Class<RCTComponentViewProtocol> EnrichedMarkdownTextCls(void)
   }
 
   ENRMClearSelection(textView);
+}
+
+- (void)showChecksDrawingIn
+{
+  [_verifiedTextRoom followOpeningPlaces];
+  [_textView.layoutManager invalidateDisplayForCharacterRange:NSMakeRange(0, _textView.textStorage.length)];
+  _accessibilityNeedsRebuild = YES;
 }
 
 - (void)pressVerifiedText:(NSString *)spanId
