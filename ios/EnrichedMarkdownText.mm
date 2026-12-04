@@ -10,6 +10,9 @@
 #import "ENRMTailFadeInAnimator.h"
 #import "ENRMTextRenderer.h"
 #import "ENRMTextViewSetup.h"
+#import "ENRMVerifiedText.h"
+#import "ENRMVerifiedTextDrawIn.h"
+#import "ENRMVerifiedTextRoom.h"
 #import "EditMenuUtils.h"
 #import "FontScaleObserver.h"
 #import "FontUtils.h"
@@ -36,7 +39,7 @@
 
 using namespace facebook::react;
 
-@interface EnrichedMarkdownText () <RCTEnrichedMarkdownTextViewProtocol, UITextViewDelegate>
+@interface EnrichedMarkdownText () <RCTEnrichedMarkdownTextViewProtocol, UITextViewDelegate, ENRMVerifiedTextPressing>
 - (void)setupTextView;
 - (void)renderMarkdownContent:(NSString *)markdownString;
 - (void)applyRenderedText:(NSMutableAttributedString *)attributedText;
@@ -69,6 +72,8 @@ using namespace facebook::react;
 
   NSUInteger _previousTextLength;
   ENRMTailFadeInAnimator *_fadeAnimator;
+  ENRMVerifiedTextRoom *_verifiedTextRoom;
+  ENRMVerifiedTextDrawIn *_verifiedTextDrawIn;
 
   BOOL _trailingCursor;
   ENRMCursorBlinkAnimator *_cursorAnimator;
@@ -98,6 +103,8 @@ using namespace facebook::react;
 
 - (CGSize)measureSize:(CGFloat)maxWidth
 {
+  _textView.textContainer.size = CGSizeMake(maxWidth, CGFLOAT_MAX);
+  [_verifiedTextRoom keepIfWidthChanged];
   CGSize size = ENRMMeasureMarkdownText(_textView, maxWidth, _config, _allowTrailingMargin, _lastElementMarginBottom);
   if (CGSizeEqualToSize(size, CGSizeZero)) {
     CGFloat defaultHeight = UIFontLineHeight([UIFont systemFontOfSize:16.0]);
@@ -141,6 +148,7 @@ using namespace facebook::react;
     self.backgroundColor = [RCTUIColor clearColor];
     _parser = [[ENRMMarkdownParser alloc] init];
     _md4cFlags = [ENRMMd4cFlags defaultFlags];
+    _md4cFlags.verifiedText = YES;
 
     _renderQueue = dispatch_queue_create("com.swmansion.enriched.markdown.render", DISPATCH_QUEUE_SERIAL);
     _currentRenderId = 0;
@@ -180,11 +188,14 @@ using namespace facebook::react;
   _textView.string = @"";
 #endif
   ENRMConfigureMarkdownTextView(_textView);
+  _verifiedTextRoom = [[ENRMVerifiedTextRoom alloc] initWithTextContainer:_textView.textContainer];
+  _verifiedTextDrawIn = [[ENRMVerifiedTextDrawIn alloc] init];
+  __weak EnrichedMarkdownText *weakSelf = self;
+  _verifiedTextDrawIn.onFrame = ^{ [weakSelf showChecksDrawingIn]; };
   _textView.delegate = self;
   _textView.hidden = YES;
 
 #if TARGET_OS_OSX
-  __weak EnrichedMarkdownText *weakSelf = self;
   ((ENRMContextMenuTextView *)_textView).contextMenuProvider =
       ^NSMenu *_Nullable(NSMenu *baseMenu, NSTextView *textView)
   {
@@ -348,7 +359,9 @@ using namespace facebook::react;
   [_cursorAnimator stop];
   _cursorRange = NSMakeRange(NSNotFound, 0);
 
+  [_verifiedTextDrawIn beginInText:attributedText typing:_streamingAnimation];
   _textView.attributedText = attributedText;
+  [_verifiedTextRoom forget];
   _renderedMarkdown = [_cachedMarkdown copy];
 
   // During streaming, only invalidate from the tail onward — text before
@@ -367,6 +380,7 @@ using namespace facebook::react;
 
   if (self.bounds.size.width > 0) {
     [_textView.layoutManager ensureLayoutForTextContainer:_textView.textContainer];
+    [_verifiedTextRoom keep];
     ENRMSetNeedsDisplay(_textView);
 #if !TARGET_OS_OSX
     [self setNeedsLayout];
@@ -417,6 +431,8 @@ using namespace facebook::react;
   [cursorAttrs removeObjectForKey:NSAttachmentAttributeName];
   [cursorAttrs removeObjectForKey:@"linkURL"];
   [cursorAttrs removeObjectForKey:@"citationNumbers"];
+  [cursorAttrs removeObjectForKey:ENRMVerifiedTextAttributeName];
+  [cursorAttrs removeObjectForKey:ENRMVerifiedTextPlaceAttributeName];
 
   // The leading space gives the cursor breathing room from the preceding text.
   NSAttributedString *cursorChar = [[NSAttributedString alloc] initWithString:@" ▌" attributes:cursorAttrs];
@@ -457,6 +473,7 @@ using namespace facebook::react;
 - (void)layoutSubviews
 {
   [super layoutSubviews];
+  [_verifiedTextRoom keepIfWidthChanged];
   [_spoilerManager updateIfNeeded];
 }
 #endif
@@ -655,7 +672,28 @@ Class<RCTComponentViewProtocol> EnrichedMarkdownTextCls(void)
     return;
   }
 
+  ENRMVerifiedText *verifiedText = verifiedTextAtTapLocation(textView, recognizer);
+  if (verifiedText) {
+    [self pressVerifiedText:verifiedText.spanId];
+    return;
+  }
+
   ENRMClearSelection(textView);
+}
+
+- (void)showChecksDrawingIn
+{
+  [_verifiedTextRoom followOpeningPlaces];
+  [_textView.layoutManager invalidateDisplayForCharacterRange:NSMakeRange(0, _textView.textStorage.length)];
+  _accessibilityNeedsRebuild = YES;
+}
+
+- (void)pressVerifiedText:(NSString *)spanId
+{
+  auto eventEmitter = std::static_pointer_cast<EnrichedMarkdownTextEventEmitter const>(_eventEmitter);
+  if (eventEmitter) {
+    eventEmitter->onVerifiedTextPress({.id = std::string([spanId UTF8String])});
+  }
 }
 
 #pragma mark - UITextViewDelegate (Link Interaction)

@@ -11,6 +11,7 @@ struct Md4cFlags {
     bool latexMath = true;
     bool permissiveAutolinks = true;
     bool singleTilde = false;
+    bool verifiedText = false;
 };
 
 class MD4CParser {

@@ -21,6 +21,8 @@
     "!android/gradlew.bat",
     "!android/local.properties",
     "!**/__tests__",
+    "!cpp/tests",
+    "!ios/tests",
     "!**/__fixtures__",
     "!**/__mocks__",
     "!**/.*",

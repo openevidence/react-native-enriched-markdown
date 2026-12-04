@@ -11,6 +11,7 @@ extern MarkdownASTNode *parseMarkdownWithCppParser(NSString *markdown, ENRMMd4cF
     _underline = NO;
     _latexMath = YES;
     _singleTilde = NO;
+    _verifiedText = NO;
   }
   return self;
 }
@@ -26,6 +27,7 @@ extern MarkdownASTNode *parseMarkdownWithCppParser(NSString *markdown, ENRMMd4cF
   copy.underline = self.underline;
   copy.latexMath = self.latexMath;
   copy.singleTilde = self.singleTilde;
+  copy.verifiedText = self.verifiedText;
   return copy;
 }
 

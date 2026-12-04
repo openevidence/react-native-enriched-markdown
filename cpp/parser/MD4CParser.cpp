@@ -12,6 +12,7 @@ public:
   std::vector<std::shared_ptr<MarkdownASTNode>> nodeStack;
   std::string currentText;
   const char *inputText = nullptr;
+  bool readsVerifiedText = false;
 
   static const std::string ATTR_LEVEL;
   static const std::string ATTR_URL;
@@ -20,6 +21,9 @@ public:
   static const std::string ATTR_LANGUAGE;
   static const std::string ATTR_IS_TASK;
   static const std::string ATTR_TASK_CHECKED;
+  static const std::string ATTR_ID;
+  static const std::string VERIFIED_TEXT_OPENING;
+  static const std::string VERIFIED_TEXT_CLOSING;
 
   void reset(size_t estimatedDepth) {
     root = std::make_shared<MarkdownASTNode>(NodeType::Document);
@@ -64,9 +68,49 @@ public:
     }
   }
 
+  static bool isVerifiedTextOpeningTag(const std::string &tag) {
+    return tag.compare(0, VERIFIED_TEXT_OPENING.size(), VERIFIED_TEXT_OPENING) == 0;
+  }
+
+  static void readQuotedAttributes(const std::string &tag, MarkdownASTNode &node) {
+    size_t equalsSign = tag.find("=\"");
+    while (equalsSign != std::string::npos) {
+      const size_t nameStart = tag.find_last_of(' ', equalsSign) + 1;
+      const size_t valueStart = equalsSign + 2;
+      const size_t valueEnd = tag.find('"', valueStart);
+      node.setAttribute(tag.substr(nameStart, equalsSign - nameStart), tag.substr(valueStart, valueEnd - valueStart));
+      equalsSign = tag.find("=\"", valueEnd);
+    }
+  }
+
+  void openVerifiedText(const std::string &tag) {
+    auto verifiedText = std::make_shared<MarkdownASTNode>(NodeType::VerifiedText);
+    readQuotedAttributes(tag, *verifiedText);
+    if (!verifiedText->attributes[ATTR_ID].empty()) {
+      pushNode(verifiedText);
+    }
+  }
+
+  void closeVerifiedText() {
+    if (nodeStack.back()->type == NodeType::VerifiedText) {
+      popNode();
+    }
+  }
+
+  void closeVerifiedTextLeftOpen() {
+    while (nodeStack.back()->type == NodeType::VerifiedText) {
+      popNode();
+    }
+  }
+
   // Map recognized inline HTML tags to AST nodes (Strong, Emphasis, etc.)
   // Unrecognized tags are silently dropped (their text content still appears).
   void handleInlineHtml(const std::string &tag) {
+    if (readsVerifiedText && isVerifiedTextOpeningTag(tag)) {
+      openVerifiedText(tag);
+      return;
+    }
+
     // Normalize: lowercase comparison, trim whitespace
     std::string lower;
     lower.reserve(tag.size());
@@ -85,7 +129,10 @@ public:
     // Closing tags → pop node
     else if (lower == "</strong>" || lower == "</b>" ||
              lower == "</em>" || lower == "</i>") {
+      closeVerifiedTextLeftOpen();
       popNode();
+    } else if (lower == VERIFIED_TEXT_CLOSING) {
+      closeVerifiedText();
     }
     // Self-closing / void tags
     else if (lower == "<br>" || lower == "<br/>" || lower == "<br/>") {
@@ -255,6 +302,7 @@ public:
     auto *impl = static_cast<Impl *>(userdata);
 
     if (type != MD_BLOCK_DOC && !impl->nodeStack.empty()) {
+      impl->closeVerifiedTextLeftOpen();
       impl->popNode();
     }
 
@@ -351,6 +399,7 @@ public:
     auto *impl = static_cast<Impl *>(userdata);
 
     if (!impl->nodeStack.empty()) {
+      impl->closeVerifiedTextLeftOpen();
       impl->popNode();
     }
 
@@ -646,6 +695,7 @@ std::shared_ptr<MarkdownASTNode> MD4CParser::parse(const std::string &markdown, 
 
   impl_->reset(estimatedDepth);
   impl_->inputText = markdown.c_str();
+  impl_->readsVerifiedText = md4cFlags.verifiedText;
 
   unsigned flags = MD_FLAG_STRIKETHROUGH | MD_FLAG_TABLES | MD_FLAG_TASKLISTS | MD_FLAG_SPOILER;
   if (md4cFlags.permissiveAutolinks) {
@@ -695,5 +745,8 @@ const std::string MD4CParser::Impl::ATTR_FENCE_CHAR = "fenceChar";
 const std::string MD4CParser::Impl::ATTR_LANGUAGE = "language";
 const std::string MD4CParser::Impl::ATTR_IS_TASK = "isTask";
 const std::string MD4CParser::Impl::ATTR_TASK_CHECKED = "taskChecked";
+const std::string MD4CParser::Impl::ATTR_ID = "id";
+const std::string MD4CParser::Impl::VERIFIED_TEXT_OPENING = "<verified-text ";
+const std::string MD4CParser::Impl::VERIFIED_TEXT_CLOSING = "</verified-text>";
 
 } // namespace Markdown

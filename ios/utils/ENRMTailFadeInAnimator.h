@@ -3,6 +3,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+extern const NSTimeInterval ENRMTailFadeInDuration;
+
 @interface ENRMTailFadeInAnimator : NSObject
 
 - (instancetype)initWithTextView:(ENRMPlatformTextView *)textView;

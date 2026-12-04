@@ -1,5 +1,6 @@
 #import "PasteboardUtils.h"
 #import "ENRMImageAttachment.h"
+#import "ENRMVerifiedText.h"
 #import "HTMLGenerator.h"
 #import "MarkdownExtractor.h"
 #import "RTFExportUtils.h"
@@ -53,6 +54,20 @@ static void addHTMLData(NSMutableDictionary *items, NSAttributedString *attribut
   }
 }
 
+static NSAttributedString *withoutVerifiedTextPlaces(NSAttributedString *text)
+{
+  NSMutableAttributedString *words = [text mutableCopy];
+  [text enumerateAttribute:ENRMVerifiedTextPlaceAttributeName
+                   inRange:NSMakeRange(0, text.length)
+                   options:NSAttributedStringEnumerationReverse
+                usingBlock:^(id check, NSRange place, BOOL *stop) {
+                  if (check) {
+                    [words deleteCharactersInRange:place];
+                  }
+                }];
+  return words;
+}
+
 #pragma mark - Public API
 
 void copyStringToPasteboard(NSString *string)
@@ -90,6 +105,7 @@ void copyAttributedStringToPasteboard(NSAttributedString *attributedString, NSSt
   if (!attributedString || attributedString.length == 0)
     return;
 
+  attributedString = withoutVerifiedTextPlaces(attributedString);
   NSMutableDictionary *items = [NSMutableDictionary dictionary];
 
   items[kUTIPlainText] = attributedString.string;

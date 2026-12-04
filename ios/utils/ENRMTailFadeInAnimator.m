@@ -2,7 +2,7 @@
 #import <QuartzCore/QuartzCore.h>
 #include <TargetConditionals.h>
 
-static const NSTimeInterval kFadeDuration = 0.60;
+const NSTimeInterval ENRMTailFadeInDuration = 0.60;
 
 /// Lightweight data for one chunk of text being faded in.
 @interface ENRMOverlayFadeGroup : NSObject {
@@ -96,7 +96,7 @@ static const NSTimeInterval kFadeDuration = 0.60;
 #endif
 
   for (ENRMOverlayFadeGroup *group in _groups) {
-    CGFloat t = fmax(0.0, fmin((now - group->startTime) / kFadeDuration, 1.0));
+    CGFloat t = fmax(0.0, fmin((now - group->startTime) / ENRMTailFadeInDuration, 1.0));
     CGFloat alpha = t * t * (3.0 - 2.0 * t); // smoothstep (ease-in-out)
     CGFloat overlayAlpha = 1.0 - alpha;
     if (overlayAlpha <= 0.001)
@@ -267,7 +267,7 @@ static const NSTimeInterval kFadeDuration = 0.60;
   NSMutableIndexSet *completed = [NSMutableIndexSet indexSet];
   for (NSUInteger i = 0; i < _overlayView.groups.count; i++) {
     ENRMOverlayFadeGroup *group = _overlayView.groups[i];
-    if ((now - group->startTime) >= kFadeDuration) {
+    if ((now - group->startTime) >= ENRMTailFadeInDuration) {
       [completed addIndex:i];
     }
   }

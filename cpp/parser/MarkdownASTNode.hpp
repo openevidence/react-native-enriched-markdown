@@ -35,7 +35,8 @@ enum class NodeType {
     LatexMathInline,
     LatexMathDisplay,
     Spoiler,
-    Citation
+    Citation,
+    VerifiedText
 };
 
 struct MarkdownASTNode {

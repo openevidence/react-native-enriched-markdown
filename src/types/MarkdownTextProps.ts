@@ -5,6 +5,7 @@ import type {
   LinkLongPressEvent,
   TaskListItemPressEvent,
   CitationPressEvent,
+  VerifiedTextPressEvent,
 } from './events';
 
 /**
@@ -76,6 +77,11 @@ export interface EnrichedMarkdownTextProps extends Omit<ViewProps, 'style'> {
    * @platform ios, android, web
    */
   onCitationPress?: (event: CitationPressEvent) => void;
+  /**
+   * Callback fired when a verified text or its check is tapped.
+   * @platform ios
+   */
+  onVerifiedTextPress?: (event: VerifiedTextPressEvent) => void;
   /**
    * Controls whether the system link preview is shown on long press (iOS only).
    *

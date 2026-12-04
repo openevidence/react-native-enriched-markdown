@@ -123,6 +123,9 @@ interface CitationStyleInternal {
     fontSize: CodegenTypes.Float;
     borderRadius: CodegenTypes.Float;
 }
+interface VerifiedTextStyleInternal {
+    color: ColorValue;
+}
 export interface MarkdownStyleInternal {
     paragraph: ParagraphStyleInternal;
     h1: HeadingStyleInternal;
@@ -149,6 +152,7 @@ export interface MarkdownStyleInternal {
     inlineMath: InlineMathStyleInternal;
     spoiler: SpoilerStyleInternal;
     citation: CitationStyleInternal;
+    verifiedText: VerifiedTextStyleInternal;
 }
 export interface LinkPressEvent {
     url: string;
@@ -163,6 +167,9 @@ export interface TaskListItemPressEvent {
 }
 export interface CitationPressEvent {
     numbers: string;
+}
+export interface VerifiedTextPressEvent {
+    id: string;
 }
 export interface ContextMenuItemConfig {
     text: string;
@@ -232,6 +239,10 @@ export interface NativeProps extends ViewProps {
      * Receives the citation numbers as a comma-separated string (e.g. "1,2,3").
      */
     onCitationPress?: CodegenTypes.BubblingEventHandler<CitationPressEvent>;
+    /**
+     * Callback fired when a verified text or its check is tapped.
+     */
+    onVerifiedTextPress?: CodegenTypes.BubblingEventHandler<VerifiedTextPressEvent>;
     /**
      * Controls whether the system link preview is shown on long press (iOS only).
      *

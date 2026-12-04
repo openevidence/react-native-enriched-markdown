@@ -373,5 +373,8 @@
 - (void)setCitationFontSize:(CGFloat)newValue;
 - (CGFloat)citationBorderRadius;
 - (void)setCitationBorderRadius:(CGFloat)newValue;
+// Verified text properties
+- (RCTUIColor *)verifiedTextColor;
+- (void)setVerifiedTextColor:(RCTUIColor *)newValue;
 
 @end
