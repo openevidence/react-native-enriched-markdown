@@ -217,8 +217,8 @@ static BOOL ENRMParagraphReadsRightToLeft(NSTextStorage *storage, NSUInteger cha
   CGRect place = [layoutManager boundingRectForGlyphRange:NSMakeRange(glyph, 1) inTextContainer:textContainer];
   CGFloat openWidth = check.iconSide * check.placeProgress;
   CGFloat x = spanIsOnTheRight ? CGRectGetMinX(place) : CGRectGetMaxX(place) - openWidth;
-  CGFloat middleOfSmallLetters =
-      ENRMBaselineOfGlyph(layoutManager, glyph) - ENRMFontOfGlyph(layoutManager, glyph).xHeight / 2.0;
+  CGFloat middleOfSmallLetters = [ENRMVerifiedTextPlace baselineOfPlaceAtGlyph:glyph layoutManager:layoutManager] -
+                                 ENRMFontOfGlyph(layoutManager, glyph).xHeight / 2.0;
   CGFloat y =
       MIN(middleOfSmallLetters - check.iconSide / 2.0, ENRMLowestDrawableY(layoutManager, glyph) - check.iconSide);
   return CGRectMake(x, y, openWidth, check.iconSide);

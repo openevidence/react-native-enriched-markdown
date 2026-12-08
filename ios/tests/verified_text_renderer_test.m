@@ -66,6 +66,19 @@ static NSUInteger charactersInBoxesOfTheSpan(NSAttributedString *text)
   return characters;
 }
 
+static BOOL placeStandsOnTheBaselineOfItsWords(NSAttributedString *text)
+{
+  NSTextStorage *storage = [[NSTextStorage alloc] initWithAttributedString:text];
+  NSLayoutManager *layoutManager = [[NSLayoutManager alloc] init];
+  [layoutManager addTextContainer:[[NSTextContainer alloc] initWithSize:CGSizeMake(370, CGFLOAT_MAX)]];
+  [storage addLayoutManager:layoutManager];
+  NSUInteger place = [layoutManager glyphIndexForCharacterAtIndex:text.length - 1];
+  CGFloat baselineOfWords = [layoutManager lineFragmentRectForGlyphAtIndex:0 effectiveRange:NULL].origin.y +
+                            [layoutManager locationForGlyphAtIndex:0].y;
+  return fabs([ENRMVerifiedTextPlace baselineOfPlaceAtGlyph:place layoutManager:layoutManager] - baselineOfWords) <
+         0.01;
+}
+
 int main(void)
 {
   int failures = 0;
@@ -80,6 +93,10 @@ int main(void)
       failures++;
       printf("FAIL %s\n", test.rule);
     }
+  }
+  if (!placeStandsOnTheBaselineOfItsWords(renderedSpan(cases[0]))) {
+    failures++;
+    printf("FAIL a place stands on the baseline of its words\n");
   }
   printf("place of a check: %d rules fail\n", failures);
   return failures;
