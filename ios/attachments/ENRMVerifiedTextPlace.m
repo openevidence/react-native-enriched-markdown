@@ -34,6 +34,15 @@ static NSString *const kWordJoiner = @"\u2060";
                 }];
 }
 
+// TextKit puts a box's glyph at the bottom of the box, and a place reaches a tail's depth under the baseline.
++ (CGFloat)baselineOfPlaceAtGlyph:(NSUInteger)glyph layoutManager:(NSLayoutManager *)layoutManager
+{
+  CGRect line = [layoutManager lineFragmentRectForGlyphAtIndex:glyph effectiveRange:NULL];
+  NSUInteger character = [layoutManager characterIndexForGlyphAtIndex:glyph];
+  UIFont *font = [layoutManager.textStorage attribute:NSFontAttributeName atIndex:character effectiveRange:NULL];
+  return line.origin.y + [layoutManager locationForGlyphAtIndex:glyph].y + font.descender;
+}
+
 - (instancetype)initWithWidth:(CGFloat)width
 {
   if (self = [super initWithData:nil ofType:nil]) {
