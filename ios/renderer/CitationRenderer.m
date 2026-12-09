@@ -28,6 +28,7 @@
   NSString *displayText = node.content ?: @"";
   NSString *numbers = node.attributes[@"numbers"] ?: displayText;
   NSString *faviconUrl = node.attributes[@"faviconUrl"] ?: @"";
+  BOOL outlined = [node.attributes[@"variant"] isEqualToString:@"outline"];
 
   if (displayText.length == 0)
     return;
@@ -55,6 +56,7 @@
   CitationChipAttachment *attachment = [[CitationChipAttachment alloc] initWithLabel:displayText
                                                                           faviconUrl:faviconUrl
                                                                              numbers:numbers
+                                                                            outlined:outlined
                                                                               config:_config];
 
   NSMutableAttributedString *attachmentStr = [[NSMutableAttributedString alloc]

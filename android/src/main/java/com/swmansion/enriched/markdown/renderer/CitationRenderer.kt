@@ -18,6 +18,7 @@ class CitationRenderer(
     val label = node.content
     val numbers = node.getAttribute("numbers") ?: return
     val faviconUrl = node.getAttribute("faviconUrl") ?: ""
+    val outlined = node.getAttribute("variant") == "outline"
 
     // Insert a leading space when the preceding content doesn't already end
     // with whitespace. The space gives the chip inline-word separation mid-
@@ -37,6 +38,7 @@ class CitationRenderer(
         label = label,
         faviconUrl = faviconUrl,
         numbers = numbers,
+        outlined = outlined,
         onCitationPress = factory.onCitationPress,
         styleCache = factory.styleCache,
         context = factory.context,

@@ -32,11 +32,15 @@ import kotlin.math.roundToInt
  * Leading separation is not baked into the span — CitationRenderer injects a
  * space before the chip so wrap boundaries are handled naturally by the
  * layout engine.
+ *
+ * An [outlined] chip has no fill: a 1dp border and the label, both in the
+ * citation text color made lighter.
  */
 class CitationChipSpan(
   private val label: String,
   private val faviconUrl: String,
   val numbers: String,
+  private val outlined: Boolean,
   private val onCitationPress: ((String) -> Unit)?,
   private val styleCache: SpanStyleCache,
   private val context: Context,
@@ -75,9 +79,16 @@ class CitationChipSpan(
       style = Paint.Style.FILL
     }
 
+  private val borderPaint =
+    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      color = withAlpha(chipTextColor, OUTLINE_BORDER_ALPHA)
+      style = Paint.Style.STROKE
+      strokeWidth = OUTLINE_BORDER_WIDTH_DP * density
+    }
+
   private val textPaint =
     TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-      color = chipTextColor
+      color = if (outlined) withAlpha(chipTextColor, OUTLINE_LABEL_ALPHA) else chipTextColor
       typeface = Typeface.DEFAULT
     }
 
@@ -210,7 +221,14 @@ class CitationChipSpan(
     val chipY = y.toFloat() + fm.ascent + (fontHeight - chipHeightPx) / 2f
 
     val rect = RectF(x, chipY, x + chipWidth, chipY + chipHeightPx)
-    canvas.drawRoundRect(rect, borderRadiusPx, borderRadiusPx, bgPaint)
+    if (outlined) {
+      val inset = borderPaint.strokeWidth / 2f
+      rect.inset(inset, inset)
+      val radius = maxOf(borderRadiusPx - inset, 0f)
+      canvas.drawRoundRect(rect, radius, radius, borderPaint)
+    } else {
+      canvas.drawRoundRect(rect, borderRadiusPx, borderRadiusPx, bgPaint)
+    }
 
     var drawX = x + hPaddingPx
 
@@ -255,5 +273,18 @@ class CitationChipSpan(
 
     private const val DEFAULT_BACKGROUND_COLOR = 0xFFFCEDE8.toInt() // #FCEDE8
     private const val DEFAULT_TEXT_COLOR = 0xFF343231.toInt() // #343231
+
+    // An outlined chip draws its border and label in the text color at these alphas.
+    private const val OUTLINE_BORDER_ALPHA = 0.35f
+    private const val OUTLINE_LABEL_ALPHA = 0.75f
+    private const val OUTLINE_BORDER_WIDTH_DP = 1f
+
+    private fun withAlpha(
+      color: Int,
+      fraction: Float,
+    ): Int {
+      val alpha = ((color ushr 24) * fraction).roundToInt()
+      return (alpha shl 24) or (color and 0x00FFFFFF)
+    }
   }
 }
