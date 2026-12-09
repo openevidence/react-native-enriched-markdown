@@ -2,6 +2,7 @@ package com.swmansion.enriched.markdown.spans
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -12,6 +13,7 @@ import android.os.Handler
 import android.os.Looper
 import android.text.TextPaint
 import android.text.style.ReplacementSpan
+import android.util.Log
 import android.util.TypedValue
 import android.widget.TextView
 import com.swmansion.enriched.markdown.EnrichedMarkdownText
@@ -101,6 +103,12 @@ class CitationChipSpan(
   }
 
   private fun loadFavicon() {
+    if (!faviconUrl.startsWith("http")) {
+      val bitmap = loadLocalFavicon() ?: return
+      faviconBitmap = bitmap
+      mainHandler.post { invalidateChipDisplay() }
+      return
+    }
     ImageDownloader.download(context, faviconUrl) { bitmap ->
       if (bitmap != null) {
         faviconBitmap = bitmap
@@ -112,6 +120,23 @@ class CitationChipSpan(
       }
     }
   }
+
+  /**
+   * A bundled favicon: a file path, or the drawable resource name React Native
+   * gives an app's bundled image in a release build.
+   */
+  private fun loadLocalFavicon(): Bitmap? =
+    try {
+      if (faviconUrl.startsWith("file://") || faviconUrl.startsWith("/")) {
+        BitmapFactory.decodeFile(faviconUrl.removePrefix("file://"))
+      } else {
+        val id = context.resources.getIdentifier(faviconUrl, "drawable", context.packageName)
+        if (id != 0) BitmapFactory.decodeResource(context.resources, id) else null
+      }
+    } catch (e: Exception) {
+      Log.w(TAG, "Failed to load local favicon: $faviconUrl", e)
+      null
+    }
 
   fun registerTextView(view: TextView) {
     viewRef = WeakReference(view)
@@ -261,6 +286,8 @@ class CitationChipSpan(
   }
 
   companion object {
+    private const val TAG = "CitationChipSpan"
+
     // Baseline ratios: at a 17sp surrounding font, chip is 18dp tall with a
     // 10sp label. All other dimensions are fractions of chipHeight.
     private const val BASE_SURROUNDING_FONT_SP = 17f
