@@ -13,7 +13,7 @@ static const Case cases[] = {
     {"a span that ends in a box of its own keeps that box and gets a place after it", .spanEndsInABoxOfItsOwn = YES},
 };
 
-static const CGFloat kPlaceWidthBesideBodyText = 28.0;
+static const CGFloat kPlaceWidthBesideBodyText = 26.0;
 
 @interface TextOfSpan : NSObject
 @property (nonatomic, assign) BOOL endsInABoxOfItsOwn;

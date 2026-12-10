@@ -4,7 +4,7 @@ NSAttributedStringKey const ENRMVerifiedTextAttributeName = @"ENRMVerifiedText";
 NSAttributedStringKey const ENRMVerifiedTextPlaceAttributeName = @"ENRMVerifiedTextPlace";
 
 static const CGFloat kBodyTextSize = 17.0;
-static const CGFloat kIconSideBesideBodyText = 22.0;
+static const CGFloat kIconSideBesideBodyText = 20.0;
 static const CGFloat kIconGapBesideBodyText = 6.0;
 
 @implementation ENRMVerifiedText
