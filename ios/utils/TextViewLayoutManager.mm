@@ -45,10 +45,10 @@
   [markerDrawer drawMarkersForGlyphRange:glyphsToShow layoutManager:self textContainer:textContainer atPoint:origin];
 
   VerifiedTextDrawer *verifiedTextDrawer = [self getVerifiedTextDrawerWithConfig:config];
-  [verifiedTextDrawer drawUnderlinesForGlyphRange:glyphsToShow
-                                    layoutManager:self
-                                    textContainer:textContainer
-                                          atPoint:origin];
+  [verifiedTextDrawer drawWashesAndUnderlinesForGlyphRange:glyphsToShow
+                                             layoutManager:self
+                                             textContainer:textContainer
+                                                   atPoint:origin];
 }
 
 - (void)drawGlyphsForGlyphRange:(NSRange)glyphsToShow atPoint:(CGPoint)origin
