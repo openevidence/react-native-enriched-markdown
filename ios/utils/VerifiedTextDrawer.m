@@ -10,6 +10,7 @@ static const CGFloat kIconGrid = 22.0;
 static const CGFloat kIconCornerRadius = 5.0;
 static const CGFloat kOpenRingWidth = 3.0;
 static const CGFloat kOpenRingOpacity = 0.3;
+static const CGFloat kOpenWordsWashOpacity = 0.15;
 static const CGFloat kIconScaleWhenItStartsToFadeIn = 0.8;
 
 static UIFont *ENRMFontOfGlyph(NSLayoutManager *layoutManager, NSUInteger glyph)
@@ -64,6 +65,16 @@ static BOOL ENRMGlyphRunsRightToLeft(NSLayoutManager *layoutManager, NSUInteger 
   return bidiLevel % 2 == 1;
 }
 
+static NSRange ENRMWordsOfCheckAtCharacter(NSTextStorage *storage, NSUInteger character)
+{
+  NSRange words;
+  [storage attribute:ENRMVerifiedTextAttributeName
+                    atIndex:character
+      longestEffectiveRange:&words
+                    inRange:NSMakeRange(0, storage.length)];
+  return words;
+}
+
 static BOOL ENRMParagraphReadsRightToLeft(NSTextStorage *storage, NSUInteger character)
 {
   NSParagraphStyle *style = [storage attribute:NSParagraphStyleAttributeName atIndex:character effectiveRange:NULL];
@@ -82,10 +93,10 @@ static BOOL ENRMParagraphReadsRightToLeft(NSTextStorage *storage, NSUInteger cha
   return self;
 }
 
-- (void)drawUnderlinesForGlyphRange:(NSRange)glyphsToShow
-                      layoutManager:(NSLayoutManager *)layoutManager
-                      textContainer:(NSTextContainer *)textContainer
-                            atPoint:(CGPoint)origin
+- (void)drawWashesAndUnderlinesForGlyphRange:(NSRange)glyphsToShow
+                               layoutManager:(NSLayoutManager *)layoutManager
+                               textContainer:(NSTextContainer *)textContainer
+                                     atPoint:(CGPoint)origin
 {
   CGContextRef context = UIGraphicsGetCurrentContext();
   if (!context)
@@ -93,7 +104,9 @@ static BOOL ENRMParagraphReadsRightToLeft(NSTextStorage *storage, NSUInteger cha
 
   CGContextSaveGState(context);
   CGContextTranslateCTM(context, origin.x, origin.y);
-  CGContextSetStrokeColorWithColor(context, [_config verifiedTextColor].CGColor);
+  RCTUIColor *color = [_config verifiedTextColor];
+  CGContextSetStrokeColorWithColor(context, color.CGColor);
+  CGContextSetFillColorWithColor(context, [color colorWithAlphaComponent:kOpenWordsWashOpacity].CGColor);
   CGContextSetLineWidth(context, kUnderlineThickness);
 
   NSRange shown = [layoutManager characterRangeForGlyphRange:glyphsToShow actualGlyphRange:NULL];
@@ -103,6 +116,12 @@ static BOOL ENRMParagraphReadsRightToLeft(NSTextStorage *storage, NSUInteger cha
                                      usingBlock:^(ENRMVerifiedText *check, NSRange shownWords, BOOL *stop) {
                                        if (!check)
                                          return;
+                                       if (check.isOpen) {
+                                         [self fillWashOfCheckAtCharacter:shownWords.location
+                                                            layoutManager:layoutManager
+                                                            textContainer:textContainer
+                                                                inContext:context];
+                                       }
                                        CGContextSetLineDash(context, 0, kUnderlineDots, check.isOpen ? 0 : 2);
                                        [self addUnderlinesOfCheck:check
                                                       atCharacter:shownWords.location
@@ -114,6 +133,17 @@ static BOOL ENRMParagraphReadsRightToLeft(NSTextStorage *storage, NSUInteger cha
   CGContextRestoreGState(context);
 }
 
+- (void)fillWashOfCheckAtCharacter:(NSUInteger)character
+                     layoutManager:(NSLayoutManager *)layoutManager
+                     textContainer:(NSTextContainer *)textContainer
+                         inContext:(CGContextRef)context
+{
+  [self enumerateWordsOnEachLine:ENRMWordsOfCheckAtCharacter(layoutManager.textStorage, character)
+                   layoutManager:layoutManager
+                   textContainer:textContainer
+                      usingBlock:^(CGRect wordsBox, CGFloat underlineTop) { CGContextFillRect(context, wordsBox); }];
+}
+
 - (void)addUnderlinesOfCheck:(ENRMVerifiedText *)check
                  atCharacter:(NSUInteger)character
                layoutManager:(NSLayoutManager *)layoutManager
@@ -121,11 +151,7 @@ static BOOL ENRMParagraphReadsRightToLeft(NSTextStorage *storage, NSUInteger cha
                    toContext:(CGContextRef)context
 {
   NSTextStorage *storage = layoutManager.textStorage;
-  NSRange words;
-  [storage attribute:ENRMVerifiedTextAttributeName
-                    atIndex:character
-      longestEffectiveRange:&words
-                    inRange:NSMakeRange(0, storage.length)];
+  NSRange words = ENRMWordsOfCheckAtCharacter(storage, character);
 
   __block CGFloat wholeLength = 0;
   [self enumerateUnderlinesOfWords:words
@@ -153,21 +179,31 @@ static BOOL ENRMParagraphReadsRightToLeft(NSTextStorage *storage, NSUInteger cha
                      textContainer:(NSTextContainer *)textContainer
                         usingBlock:(void (^)(CGRect underline))block
 {
+  [self enumerateWordsOnEachLine:words
+                   layoutManager:layoutManager
+                   textContainer:textContainer
+                      usingBlock:^(CGRect wordsBox, CGFloat underlineTop) {
+                        block(CGRectMake(wordsBox.origin.x, underlineTop, wordsBox.size.width, kUnderlineThickness));
+                      }];
+}
+
+- (void)enumerateWordsOnEachLine:(NSRange)words
+                   layoutManager:(NSLayoutManager *)layoutManager
+                   textContainer:(NSTextContainer *)textContainer
+                      usingBlock:(void (^)(CGRect wordsBox, CGFloat underlineTop))block
+{
   NSRange glyphs = [layoutManager glyphRangeForCharacterRange:words actualCharacterRange:NULL];
-  void (^underlinesOnLine)(CGRect, CGRect, NSTextContainer *, NSRange, BOOL *) =
+  void (^boxesOnLine)(CGRect, CGRect, NSTextContainer *, NSRange, BOOL *) =
       ^(CGRect lineRect, CGRect usedRect, NSTextContainer *container, NSRange lineGlyphs, BOOL *stop) {
         NSRange wordsOnLine = ENRMGlyphsWithoutSpaceAtLineEnd(layoutManager, NSIntersectionRange(lineGlyphs, glyphs));
         CGFloat top = ENRMUnderlineTop(layoutManager, wordsOnLine.location);
         // A selection's rects are exact in right-to-left text. A bounding rect is not.
-        [layoutManager
-            enumerateEnclosingRectsForGlyphRange:wordsOnLine
-                        withinSelectedGlyphRange:NSMakeRange(NSNotFound, 0)
-                                 inTextContainer:textContainer
-                                      usingBlock:^(CGRect run, BOOL *stopRuns) {
-                                        block(CGRectMake(run.origin.x, top, run.size.width, kUnderlineThickness));
-                                      }];
+        [layoutManager enumerateEnclosingRectsForGlyphRange:wordsOnLine
+                                   withinSelectedGlyphRange:NSMakeRange(NSNotFound, 0)
+                                            inTextContainer:textContainer
+                                                 usingBlock:^(CGRect run, BOOL *stopRuns) { block(run, top); }];
       };
-  [layoutManager enumerateLineFragmentsForGlyphRange:glyphs usingBlock:underlinesOnLine];
+  [layoutManager enumerateLineFragmentsForGlyphRange:glyphs usingBlock:boxesOnLine];
 }
 
 - (void)drawIconsForGlyphRange:(NSRange)glyphsToShow

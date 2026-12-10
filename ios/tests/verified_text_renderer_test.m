@@ -1,5 +1,6 @@
 #import "ENRMVerifiedText.h"
 #import "ENRMVerifiedTextPlace.h"
+#import "VerifiedTextDrawer.h"
 #import "VerifiedTextRenderer.h"
 
 typedef struct {
@@ -79,6 +80,73 @@ static BOOL placeStandsOnTheBaselineOfItsWords(NSAttributedString *text)
          0.01;
 }
 
+@interface GreenLook : NSObject
+@end
+
+@implementation GreenLook
+- (UIColor *)verifiedTextColor
+{
+  return UIColor.greenColor;
+}
+@end
+
+static const CGFloat kListIndent = 28;
+
+static NSDictionary *lookOfListItem(void)
+{
+  NSMutableParagraphStyle *listItem = [[NSMutableParagraphStyle alloc] init];
+  listItem.headIndent = kListIndent;
+  return @{NSFontAttributeName : [UIFont systemFontOfSize:17], NSParagraphStyleAttributeName : listItem};
+}
+
+typedef BOOL (^InkAt)(CGFloat x, CGFloat line);
+
+static InkAt inkOfDrawnCheckOverTwoLines(BOOL open)
+{
+  NSDictionary *look = lookOfListItem();
+  NSTextStorage *storage = [[NSTextStorage alloc] initWithString:@"Give 10 mg twice daily" attributes:look];
+  ENRMVerifiedText *check = [[ENRMVerifiedText alloc]
+      initWithAttributes:@{@"id" : @"0", @"label" : @"Checked", @"open" : open ? @"true" : @"false"}
+                    font:look[NSFontAttributeName]];
+  [storage addAttribute:ENRMVerifiedTextAttributeName
+                  value:check
+                  range:[storage.string rangeOfString:@"10 mg twice daily"]];
+  NSLayoutManager *layoutManager = [[NSLayoutManager alloc] init];
+  CGFloat widthThatBreaksBeforeDaily = ceil([@"Give 10 mg twice d" sizeWithAttributes:look].width);
+  NSTextContainer *container =
+      [[NSTextContainer alloc] initWithSize:CGSizeMake(widthThatBreaksBeforeDaily, CGFLOAT_MAX)];
+  container.lineFragmentPadding = 0;
+  [layoutManager addTextContainer:container];
+  [storage addLayoutManager:layoutManager];
+  CGFloat lineHeight = [layoutManager lineFragmentRectForGlyphAtIndex:0 effectiveRange:NULL].size.height;
+
+  UIGraphicsBeginImageContextWithOptions(CGSizeMake(widthThatBreaksBeforeDaily, 2 * lineHeight), NO, 1);
+  [[[VerifiedTextDrawer alloc] initWithConfig:(StyleConfig *)[[GreenLook alloc] init]]
+      drawWashesAndUnderlinesForGlyphRange:NSMakeRange(0, layoutManager.numberOfGlyphs)
+                             layoutManager:layoutManager
+                             textContainer:container
+                                   atPoint:CGPointZero];
+  CGImageRef picture = UIGraphicsGetImageFromCurrentImageContext().CGImage;
+  UIGraphicsEndImageContext();
+  NSData *pixels = CFBridgingRelease(CGDataProviderCopyData(CGImageGetDataProvider(picture)));
+  size_t bytesPerRow = CGImageGetBytesPerRow(picture);
+  return ^BOOL(CGFloat x, CGFloat line) {
+    size_t nearTheTopOfTheLine = (size_t)(line * lineHeight + 3);
+    return ((const UInt8 *)pixels.bytes)[nearTheTopOfTheLine * bytesPerRow + (size_t)x * 4 + 3] > 0;
+  };
+}
+
+static BOOL washOfAnOpenCheckCoversOnlyItsWords(void)
+{
+  NSDictionary *look = lookOfListItem();
+  CGFloat startOfWords = [@"Give " sizeWithAttributes:look].width;
+  CGFloat endOfFirstLinesWords = [@"Give 10 mg twice" sizeWithAttributes:look].width;
+  InkAt openInk = inkOfDrawnCheckOverTwoLines(YES);
+  InkAt closedInk = inkOfDrawnCheckOverTwoLines(NO);
+  return openInk(startOfWords + 3, 0) && !openInk(endOfFirstLinesWords + 3, 0) && !openInk(kListIndent - 3, 1) &&
+         openInk(kListIndent + 3, 1) && !closedInk(startOfWords + 3, 0);
+}
+
 int main(void)
 {
   int failures = 0;
@@ -97,6 +165,10 @@ int main(void)
   if (!placeStandsOnTheBaselineOfItsWords(renderedSpan(cases[0]))) {
     failures++;
     printf("FAIL a place stands on the baseline of its words\n");
+  }
+  if (!washOfAnOpenCheckCoversOnlyItsWords()) {
+    failures++;
+    printf("FAIL the wash of an open check covers only its words\n");
   }
   printf("place of a check: %d rules fail\n", failures);
   return failures;
