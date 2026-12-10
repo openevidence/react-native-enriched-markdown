@@ -7,7 +7,7 @@ for test in verified_text_renderer_test verified_text_room_test verified_text_dr
     -I ../utils -I ../attachments -I ../renderer -I ../parser -I ../styles \
     "$test.m" ../renderer/VerifiedTextRenderer.m ../parser/MarkdownASTNode.m ../utils/ENRMVerifiedText.m \
     ../utils/ENRMVerifiedTextRoom.m ../utils/ENRMVerifiedTextDrawIn.m ../utils/ENRMTailFadeInAnimator.m \
-    ../attachments/ENRMVerifiedTextPlace.m \
+    ../attachments/ENRMVerifiedTextPlace.m ../utils/VerifiedTextDrawer.m \
     -framework UIKit -framework CoreGraphics -framework QuartzCore -o "build/$test"
   xcrun simctl spawn booted "$PWD/build/$test"
 done

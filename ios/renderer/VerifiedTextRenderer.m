@@ -2,20 +2,15 @@
 #import "ENRMVerifiedText.h"
 #import "ENRMVerifiedTextPlace.h"
 #import "RendererFactory.h"
-#import "StyleConfig.h"
-
-static const CGFloat kOpenWordsWashOpacity = 0.15;
 
 @implementation VerifiedTextRenderer {
   RendererFactory *_rendererFactory;
-  StyleConfig *_config;
 }
 
-- (instancetype)initWithRendererFactory:(id)rendererFactory config:(id)config
+- (instancetype)initWithRendererFactory:(id)rendererFactory config:(__unused id)config
 {
   if (self = [super init]) {
     _rendererFactory = rendererFactory;
-    _config = (StyleConfig *)config;
   }
   return self;
 }
@@ -30,13 +25,8 @@ static const CGFloat kOpenWordsWashOpacity = 0.15;
   ENRMVerifiedText *check = [[ENRMVerifiedText alloc] initWithAttributes:node.attributes
                                                                     font:lookOfText[NSFontAttributeName]];
   [output appendAttributedString:[ENRMVerifiedTextPlace placeOfCheck:check attributes:lookOfText]];
-  if (!check.isChecked)
-    return;
-
-  [output addAttribute:ENRMVerifiedTextAttributeName value:check range:words];
-  if (check.isOpen) {
-    RCTUIColor *wash = [[_config verifiedTextColor] colorWithAlphaComponent:kOpenWordsWashOpacity];
-    [output addAttribute:NSBackgroundColorAttributeName value:wash range:words];
+  if (check.isChecked) {
+    [output addAttribute:ENRMVerifiedTextAttributeName value:check range:words];
   }
 }
 
