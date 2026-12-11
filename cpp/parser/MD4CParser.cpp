@@ -492,16 +492,18 @@ collectDisplayMathNodes(const std::vector<std::shared_ptr<MarkdownASTNode>> &chi
 // A Text node like "See evidence [[1,2]] and [[3]]." becomes:
 //   Text("See evidence "), Citation("1,2"), Text(" and "), Citation("3"), Text(".")
 
-// Citation format: [[numbers|label|faviconUrl]]
+// Citation format: [[numbers|label|faviconUrl|variant]]
 // - numbers: comma-separated digits (e.g. "1,2,3")
 // - label: display text for the chip (e.g. "Radiographics")
 // - faviconUrl: optional URL for favicon image
-// All fields separated by '|'. Label and faviconUrl may be empty.
+// - variant: optional chip style; "outline" draws an unfilled chip
+// All fields separated by '|'. Label, faviconUrl and variant may be empty.
 // Falls back to simple [[numbers]] format (no pipes) for backward compat.
 struct CitationParseResult {
   std::string numbers;
   std::string label;
   std::string faviconUrl;
+  std::string variant;
 };
 
 static size_t tryCitationAt(const std::string &text, size_t pos, CitationParseResult &result) {
@@ -526,6 +528,7 @@ static size_t tryCitationAt(const std::string &text, size_t pos, CitationParseRe
   std::string numbersPart;
   result.label.clear();
   result.faviconUrl.clear();
+  result.variant.clear();
 
   size_t pipe1 = content.find('|');
   if (pipe1 != std::string::npos) {
@@ -533,7 +536,13 @@ static size_t tryCitationAt(const std::string &text, size_t pos, CitationParseRe
     size_t pipe2 = content.find('|', pipe1 + 1);
     if (pipe2 != std::string::npos) {
       result.label = content.substr(pipe1 + 1, pipe2 - pipe1 - 1);
-      result.faviconUrl = content.substr(pipe2 + 1);
+      size_t pipe3 = content.find('|', pipe2 + 1);
+      if (pipe3 != std::string::npos) {
+        result.faviconUrl = content.substr(pipe2 + 1, pipe3 - pipe2 - 1);
+        result.variant = content.substr(pipe3 + 1);
+      } else {
+        result.faviconUrl = content.substr(pipe2 + 1);
+      }
     } else {
       result.label = content.substr(pipe1 + 1);
     }
@@ -597,6 +606,9 @@ void extractCitationsFromTextNodes(MarkdownASTNode &node) {
         }
         if (!citResult.faviconUrl.empty()) {
           citationNode->setAttribute("faviconUrl", citResult.faviconUrl);
+        }
+        if (!citResult.variant.empty()) {
+          citationNode->setAttribute("variant", citResult.variant);
         }
         replacements.push_back(std::move(citationNode));
 

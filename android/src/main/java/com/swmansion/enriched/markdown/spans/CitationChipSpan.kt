@@ -2,6 +2,7 @@ package com.swmansion.enriched.markdown.spans
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -12,6 +13,7 @@ import android.os.Handler
 import android.os.Looper
 import android.text.TextPaint
 import android.text.style.ReplacementSpan
+import android.util.Log
 import android.util.TypedValue
 import android.widget.TextView
 import com.swmansion.enriched.markdown.EnrichedMarkdownText
@@ -32,11 +34,15 @@ import kotlin.math.roundToInt
  * Leading separation is not baked into the span — CitationRenderer injects a
  * space before the chip so wrap boundaries are handled naturally by the
  * layout engine.
+ *
+ * An [outlined] chip has no fill: a 1dp border and the label, both in the
+ * citation text color made lighter.
  */
 class CitationChipSpan(
   private val label: String,
   private val faviconUrl: String,
   val numbers: String,
+  private val outlined: Boolean,
   private val onCitationPress: ((String) -> Unit)?,
   private val styleCache: SpanStyleCache,
   private val context: Context,
@@ -75,9 +81,16 @@ class CitationChipSpan(
       style = Paint.Style.FILL
     }
 
+  private val borderPaint =
+    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      color = withAlpha(chipTextColor, OUTLINE_BORDER_ALPHA)
+      style = Paint.Style.STROKE
+      strokeWidth = OUTLINE_BORDER_WIDTH_DP * density
+    }
+
   private val textPaint =
     TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-      color = chipTextColor
+      color = if (outlined) withAlpha(chipTextColor, OUTLINE_LABEL_ALPHA) else chipTextColor
       typeface = Typeface.DEFAULT
     }
 
@@ -90,6 +103,12 @@ class CitationChipSpan(
   }
 
   private fun loadFavicon() {
+    if (!faviconUrl.startsWith("http")) {
+      val bitmap = loadLocalFavicon() ?: return
+      faviconBitmap = bitmap
+      mainHandler.post { invalidateChipDisplay() }
+      return
+    }
     ImageDownloader.download(context, faviconUrl) { bitmap ->
       if (bitmap != null) {
         faviconBitmap = bitmap
@@ -101,6 +120,23 @@ class CitationChipSpan(
       }
     }
   }
+
+  /**
+   * A bundled favicon: a file path, or the drawable resource name React Native
+   * gives an app's bundled image in a release build.
+   */
+  private fun loadLocalFavicon(): Bitmap? =
+    try {
+      if (faviconUrl.startsWith("file://") || faviconUrl.startsWith("/")) {
+        BitmapFactory.decodeFile(faviconUrl.removePrefix("file://"))
+      } else {
+        val id = context.resources.getIdentifier(faviconUrl, "drawable", context.packageName)
+        if (id != 0) BitmapFactory.decodeResource(context.resources, id) else null
+      }
+    } catch (e: Exception) {
+      Log.w(TAG, "Failed to load local favicon: $faviconUrl", e)
+      null
+    }
 
   fun registerTextView(view: TextView) {
     viewRef = WeakReference(view)
@@ -210,7 +246,14 @@ class CitationChipSpan(
     val chipY = y.toFloat() + fm.ascent + (fontHeight - chipHeightPx) / 2f
 
     val rect = RectF(x, chipY, x + chipWidth, chipY + chipHeightPx)
-    canvas.drawRoundRect(rect, borderRadiusPx, borderRadiusPx, bgPaint)
+    if (outlined) {
+      val inset = borderPaint.strokeWidth / 2f
+      rect.inset(inset, inset)
+      val radius = maxOf(borderRadiusPx - inset, 0f)
+      canvas.drawRoundRect(rect, radius, radius, borderPaint)
+    } else {
+      canvas.drawRoundRect(rect, borderRadiusPx, borderRadiusPx, bgPaint)
+    }
 
     var drawX = x + hPaddingPx
 
@@ -243,6 +286,8 @@ class CitationChipSpan(
   }
 
   companion object {
+    private const val TAG = "CitationChipSpan"
+
     // Baseline ratios: at a 17sp surrounding font, chip is 18dp tall with a
     // 10sp label. All other dimensions are fractions of chipHeight.
     private const val BASE_SURROUNDING_FONT_SP = 17f
@@ -255,5 +300,18 @@ class CitationChipSpan(
 
     private const val DEFAULT_BACKGROUND_COLOR = 0xFFFCEDE8.toInt() // #FCEDE8
     private const val DEFAULT_TEXT_COLOR = 0xFF343231.toInt() // #343231
+
+    // An outlined chip draws its border and label in the text color at these alphas.
+    private const val OUTLINE_BORDER_ALPHA = 0.35f
+    private const val OUTLINE_LABEL_ALPHA = 0.75f
+    private const val OUTLINE_BORDER_WIDTH_DP = 1f
+
+    private fun withAlpha(
+      color: Int,
+      fraction: Float,
+    ): Int {
+      val alpha = ((color ushr 24) * fraction).roundToInt()
+      return (alpha shl 24) or (color and 0x00FFFFFF)
+    }
   }
 }

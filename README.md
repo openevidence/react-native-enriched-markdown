@@ -4,7 +4,7 @@
 
 ## Fork Changes
 
-- **Citation chips** — `[[numbers|label|faviconUrl]]` rendered as styled pill chips with async favicon loading
+- **Citation chips** — `[[numbers|label|faviconUrl|variant]]` rendered as styled pill chips with async favicon loading; `variant` `outline` draws an unfilled chip with a border
 - **Verified text (iOS)** — `<verified-text id="…" label="…">words</verified-text>` marks words that carry a check
 - **Tail fade-in streaming animation** — canvas overlay approach on both platforms (600ms smoothstep)
 - **Display math (CommonMark)** — `$$...$$` block math in the single-view rendering path
@@ -16,7 +16,7 @@
 
 All platforms share a single C++ parser (`cpp/parser/MD4CParser.cpp`) built on [md4c](https://github.com/mity/md4c). The parser produces an AST of `MarkdownASTNode` structs (`cpp/parser/MarkdownASTNode.hpp`). Two post-processing passes run after md4c:
 
-1. **Citation extraction** — walks text nodes looking for `[[...]]` patterns, splits them into `Text` + `Citation` AST nodes with `numbers`, `label`, and `faviconUrl` attributes.
+1. **Citation extraction** — walks text nodes looking for `[[...]]` patterns, splits them into `Text` + `Citation` AST nodes with `numbers`, `label`, `faviconUrl`, and `variant` attributes.
 2. **Display math promotion** — promotes `LatexMathDisplay` nodes out of wrapping paragraphs so renderers see them as block-level elements.
 
 Where the caller turns `Md4cFlags.verifiedText` on (the iOS CommonMark view does), an inline `<verified-text id="…">words</verified-text>` tag becomes a `VerifiedText` node that keeps its quoted attributes. Elsewhere, and for a tag without an `id`, the tag is dropped like any unknown tag and its words stay. A block or span that ends closes the verified texts left open in it. `bash cpp/tests/run.sh` runs the parser's tests.

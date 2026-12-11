@@ -16,6 +16,10 @@ static const CGFloat kBaseFaviconGap = 3.5;
 // Leading separation is handled by a space character injected by CitationRenderer,
 // which wraps naturally at line breaks.
 static const CGFloat kBaseMarginRight = 3.0;
+// An outlined chip draws its border and label in the text color at these alphas.
+static const CGFloat kOutlineBorderAlpha = 0.35;
+static const CGFloat kOutlineLabelAlpha = 0.75;
+static const CGFloat kOutlineBorderWidth = 1.0;
 
 static NSCache<NSString *, UIImage *> *sChipImageCache = nil;
 static NSCache<NSString *, UIImage *> *sFaviconCache = nil;
@@ -24,6 +28,7 @@ static NSCache<NSString *, UIImage *> *sFaviconCache = nil;
   NSString *_label;
   NSString *_faviconUrl;
   NSString *_numbers;
+  BOOL _outlined;
   UIImage *_faviconImage;
 
   RCTUIColor *_bgColor;
@@ -58,6 +63,7 @@ static NSCache<NSString *, UIImage *> *sFaviconCache = nil;
 - (instancetype)initWithLabel:(NSString *)label
                    faviconUrl:(NSString *)faviconUrl
                       numbers:(NSString *)numbers
+                     outlined:(BOOL)outlined
                        config:(StyleConfig *)config
 {
   self = [super init];
@@ -65,6 +71,7 @@ static NSCache<NSString *, UIImage *> *sFaviconCache = nil;
     _label = [label copy];
     _faviconUrl = [faviconUrl copy];
     _numbers = [numbers copy];
+    _outlined = outlined;
     _faviconLoaded = NO;
 
     _bgColor = [config citationBackgroundColor] ?: [RCTUIColor colorWithRed:0.988 green:0.933 blue:0.910 alpha:1.0];
@@ -148,14 +155,16 @@ static NSCache<NSString *, UIImage *> *sFaviconCache = nil;
   _layoutManager = textContainer.layoutManager;
 
   NSString *cacheKey =
-      [NSString stringWithFormat:@"%@|%d|%.1f|%.1f|%p|%p|%.2f|%.2f", _label, _faviconLoaded, _chipWidth, _chipHeight,
-                                 _bgColor, _textColor, _fontSize, _borderRadius];
+      [NSString stringWithFormat:@"%@|%d|%d|%.1f|%.1f|%p|%p|%.2f|%.2f", _label, _faviconLoaded, _outlined, _chipWidth,
+                                 _chipHeight, _bgColor, _textColor, _fontSize, _borderRadius];
   UIImage *cached = [sChipImageCache objectForKey:cacheKey];
   if (cached)
     return cached;
 
+  BOOL outlined = _outlined;
   RCTUIColor *bgColor = _bgColor;
-  RCTUIColor *textColor = _textColor;
+  RCTUIColor *borderColor = [_textColor colorWithAlphaComponent:kOutlineBorderAlpha];
+  RCTUIColor *textColor = outlined ? [_textColor colorWithAlphaComponent:kOutlineLabelAlpha] : _textColor;
   CGFloat chipHeight = _chipHeight;
   CGFloat chipWidth = _chipWidth;
   CGFloat chipPaddingH = _chipPaddingH;
@@ -171,9 +180,18 @@ static NSCache<NSString *, UIImage *> *sFaviconCache = nil;
     CGContextRef cg = ctx.CGContext;
     CGRect chipRect = CGRectMake(0, 0, chipWidth, chipHeight);
 
-    UIBezierPath *pill = [UIBezierPath bezierPathWithRoundedRect:chipRect cornerRadius:borderRadius];
-    [bgColor setFill];
-    [pill fill];
+    if (outlined) {
+      CGFloat inset = kOutlineBorderWidth / 2.0;
+      UIBezierPath *outline = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(chipRect, inset, inset)
+                                                         cornerRadius:MAX(borderRadius - inset, 0)];
+      outline.lineWidth = kOutlineBorderWidth;
+      [borderColor setStroke];
+      [outline stroke];
+    } else {
+      UIBezierPath *pill = [UIBezierPath bezierPathWithRoundedRect:chipRect cornerRadius:borderRadius];
+      [bgColor setFill];
+      [pill fill];
+    }
 
     CGFloat x = chipRect.origin.x + chipPaddingH;
 
