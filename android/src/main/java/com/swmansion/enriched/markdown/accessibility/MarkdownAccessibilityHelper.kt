@@ -192,7 +192,15 @@ class MarkdownAccessibilityHelper(
     id: Int,
     node: AccessibilityNodeInfoCompat,
   ) {
-    val item = accessibilityItems.find { it.id == id } ?: return
+    // TalkBack can refresh a node it holds after the text changed under it.
+    rebuildIfNeeded()
+    val item = accessibilityItems.find { it.id == id }
+    if (item == null) {
+      // ExploreByTouchHelper throws unless a node has bounds and a description.
+      node.contentDescription = ""
+      node.setBoundsInParent(Rect())
+      return
+    }
     node.apply {
       text = item.text
       contentDescription = item.text
@@ -237,6 +245,7 @@ class MarkdownAccessibilityHelper(
     action: Int,
     args: Bundle?,
   ): Boolean {
+    rebuildIfNeeded()
     val item = accessibilityItems.find { it.id == id } ?: return false
     if (action == AccessibilityNodeInfoCompat.ACTION_CLICK && item.isLink) {
       (textView.text as? Spanned)?.getSpans(item.start, item.end, LinkSpan::class.java)?.firstOrNull()?.onClick(textView)
@@ -255,10 +264,15 @@ class MarkdownAccessibilityHelper(
   }
 
   private fun getBoundsForRange(
-    start: Int,
-    end: Int,
+    rangeStart: Int,
+    rangeEnd: Int,
   ): Rect {
     val layout = textView.layout ?: return Rect()
+    // The items can outlive the text they were built from: setText drops the layout, so a
+    // streaming update that shortens the text can't rebuild them until the next layout pass.
+    val length = layout.text.length
+    val start = rangeStart.coerceIn(0, length)
+    val end = rangeEnd.coerceIn(start, length)
     val line = layout.getLineForOffset(start)
     val left = layout.getPrimaryHorizontal(start).toInt() + textView.paddingLeft
     val right =
