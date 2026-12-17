@@ -16,6 +16,7 @@ extern NSAttributedStringKey const ENRMVerifiedTextPlaceAttributeName;
 @property (nonatomic, copy, readonly) NSString *label;
 @property (nonatomic, assign, readonly, getter=isChecked) BOOL checked;
 @property (nonatomic, assign, readonly, getter=isOpen) BOOL open;
+@property (nonatomic, strong, readonly) UIFont *font;
 @property (nonatomic, assign, readonly) CGFloat iconSide;
 @property (nonatomic, assign, readonly) CGFloat placeWidth;
 @property (nonatomic, assign) BOOL placeStaysOpen;

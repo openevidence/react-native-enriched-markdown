@@ -43,6 +43,14 @@ static NSString *const kWordJoiner = @"\u2060";
   return line.origin.y + [layoutManager locationForGlyphAtIndex:glyph].y + font.descender;
 }
 
+// A citation chip is centred on the capitals too, so a check and a chip on one line share their middle.
++ (CGFloat)middleOfCheckInPlaceAtGlyph:(NSUInteger)glyph layoutManager:(NSLayoutManager *)layoutManager
+{
+  NSUInteger character = [layoutManager characterIndexForGlyphAtIndex:glyph];
+  UIFont *font = [layoutManager.textStorage attribute:NSFontAttributeName atIndex:character effectiveRange:NULL];
+  return [self baselineOfPlaceAtGlyph:glyph layoutManager:layoutManager] - font.capHeight / 2.0;
+}
+
 - (instancetype)initWithWidth:(CGFloat)width
 {
   if (self = [super initWithData:nil ofType:nil]) {

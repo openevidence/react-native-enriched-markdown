@@ -4,20 +4,15 @@
 #import "StyleConfig.h"
 
 static const CGFloat kUnderlineThickness = 1.0;
-static const CGFloat kUnderlineGapBelowDescender = 2.0;
+static const CGFloat kUnderlineGapBelowFallbackFont = 2.0;
 static const CGFloat kUnderlineDots[] = {1.0, 1.0};
 static const CGFloat kIconGrid = 22.0;
 static const CGFloat kIconCornerRadius = 5.0;
-static const CGFloat kOpenRingWidth = 3.0;
+// In the icon's grid: one point beside body text.
+static const CGFloat kOpenRingWidth = 1.1;
 static const CGFloat kOpenRingOpacity = 0.3;
 static const CGFloat kOpenWordsWashOpacity = 0.15;
 static const CGFloat kIconScaleWhenItStartsToFadeIn = 0.8;
-
-static UIFont *ENRMFontOfGlyph(NSLayoutManager *layoutManager, NSUInteger glyph)
-{
-  NSUInteger character = [layoutManager characterIndexForGlyphAtIndex:glyph];
-  return [layoutManager.textStorage attribute:NSFontAttributeName atIndex:character effectiveRange:NULL];
-}
 
 static CGFloat ENRMBaselineOfGlyph(NSLayoutManager *layoutManager, NSUInteger glyph)
 {
@@ -47,11 +42,32 @@ static CGFloat ENRMLowestDrawableY(NSLayoutManager *layoutManager, NSUInteger gl
   return isLastLine ? CGRectGetMaxY(lineRect) : CGFLOAT_MAX;
 }
 
-static CGFloat ENRMUnderlineTop(NSLayoutManager *layoutManager, NSUInteger glyph)
+// Words in the check's own font end at its descender. A font the text fell back to for another script can draw
+// below its own, so there the underline keeps a gap.
+static CGFloat ENRMDepthOfUnderline(NSTextStorage *storage, NSRange characters)
 {
-  CGFloat belowTails = ENRMBaselineOfGlyph(layoutManager, glyph) - ENRMFontOfGlyph(layoutManager, glyph).descender +
-                       kUnderlineGapBelowDescender;
-  return MIN(belowTails, ENRMLowestDrawableY(layoutManager, glyph) - kUnderlineThickness);
+  ENRMVerifiedText *check = [storage attribute:ENRMVerifiedTextAttributeName
+                                       atIndex:characters.location
+                                effectiveRange:NULL];
+  UIFont *fontOfCheck = check.font;
+  __block CGFloat depth = -fontOfCheck.descender;
+  [storage enumerateAttribute:NSFontAttributeName
+                      inRange:characters
+                      options:0
+                   usingBlock:^(UIFont *font, NSRange range, BOOL *stop) {
+                     if (![font.familyName isEqualToString:fontOfCheck.familyName]) {
+                       depth = MAX(depth, kUnderlineGapBelowFallbackFont - font.descender);
+                     }
+                   }];
+  return depth;
+}
+
+static CGFloat ENRMUnderlineTop(NSLayoutManager *layoutManager, NSRange glyphs)
+{
+  NSRange characters = [layoutManager characterRangeForGlyphRange:glyphs actualGlyphRange:NULL];
+  CGFloat belowTails =
+      ENRMBaselineOfGlyph(layoutManager, glyphs.location) + ENRMDepthOfUnderline(layoutManager.textStorage, characters);
+  return MIN(belowTails, ENRMLowestDrawableY(layoutManager, glyphs.location) - kUnderlineThickness);
 }
 
 static BOOL ENRMGlyphRunsRightToLeft(NSLayoutManager *layoutManager, NSUInteger glyph)
@@ -141,7 +157,13 @@ static BOOL ENRMParagraphReadsRightToLeft(NSTextStorage *storage, NSUInteger cha
   [self enumerateWordsOnEachLine:ENRMWordsOfCheckAtCharacter(layoutManager.textStorage, character)
                    layoutManager:layoutManager
                    textContainer:textContainer
-                      usingBlock:^(CGRect wordsBox, CGFloat underlineTop) { CGContextFillRect(context, wordsBox); }];
+                      usingBlock:^(CGRect wordsBox, CGFloat underlineTop) {
+                        // The line's whole box would cover the underline above and stop short of its own.
+                        CGFloat top = CGRectGetMinY(wordsBox) + 2 * kUnderlineThickness;
+                        CGFloat bottom = MIN(CGRectGetMaxY(wordsBox), underlineTop) + kUnderlineThickness;
+                        CGRect wash = CGRectMake(wordsBox.origin.x, top, wordsBox.size.width, bottom - top);
+                        CGContextFillRect(context, wash);
+                      }];
 }
 
 - (void)addUnderlinesOfCheck:(ENRMVerifiedText *)check
@@ -196,7 +218,7 @@ static BOOL ENRMParagraphReadsRightToLeft(NSTextStorage *storage, NSUInteger cha
   void (^boxesOnLine)(CGRect, CGRect, NSTextContainer *, NSRange, BOOL *) =
       ^(CGRect lineRect, CGRect usedRect, NSTextContainer *container, NSRange lineGlyphs, BOOL *stop) {
         NSRange wordsOnLine = ENRMGlyphsWithoutSpaceAtLineEnd(layoutManager, NSIntersectionRange(lineGlyphs, glyphs));
-        CGFloat top = ENRMUnderlineTop(layoutManager, wordsOnLine.location);
+        CGFloat top = ENRMUnderlineTop(layoutManager, wordsOnLine);
         // A selection's rects are exact in right-to-left text. A bounding rect is not.
         [layoutManager enumerateEnclosingRectsForGlyphRange:wordsOnLine
                                    withinSelectedGlyphRange:NSMakeRange(NSNotFound, 0)
@@ -253,10 +275,8 @@ static BOOL ENRMParagraphReadsRightToLeft(NSTextStorage *storage, NSUInteger cha
   CGRect place = [layoutManager boundingRectForGlyphRange:NSMakeRange(glyph, 1) inTextContainer:textContainer];
   CGFloat openWidth = check.iconSide * check.placeProgress;
   CGFloat x = spanIsOnTheRight ? CGRectGetMinX(place) : CGRectGetMaxX(place) - openWidth;
-  CGFloat middleOfSmallLetters = [ENRMVerifiedTextPlace baselineOfPlaceAtGlyph:glyph layoutManager:layoutManager] -
-                                 ENRMFontOfGlyph(layoutManager, glyph).xHeight / 2.0;
-  CGFloat y =
-      MIN(middleOfSmallLetters - check.iconSide / 2.0, ENRMLowestDrawableY(layoutManager, glyph) - check.iconSide);
+  CGFloat middle = [ENRMVerifiedTextPlace middleOfCheckInPlaceAtGlyph:glyph layoutManager:layoutManager];
+  CGFloat y = MIN(middle - check.iconSide / 2.0, ENRMLowestDrawableY(layoutManager, glyph) - check.iconSide);
   return CGRectMake(x, y, openWidth, check.iconSide);
 }
 
