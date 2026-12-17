@@ -16,6 +16,7 @@ static const CGFloat kIconGapBesideBodyText = 6.0;
     _label = [attributes[@"label"] copy] ?: @"";
     _checked = _label.length > 0;
     _open = [attributes[@"open"] isEqualToString:@"true"];
+    _font = font;
     _iconSide = kIconSideBesideBodyText * font.pointSize / kBodyTextSize;
     _placeWidth = _iconSide + kIconGapBesideBodyText * font.pointSize / kBodyTextSize;
     _underlineProgress = 1.0;

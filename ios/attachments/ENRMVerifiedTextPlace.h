@@ -15,6 +15,7 @@ NS_ASSUME_NONNULL_BEGIN
                         range:(NSRange)range
                    usingBlock:(void (^)(ENRMVerifiedText *check, NSUInteger box))block;
 + (CGFloat)baselineOfPlaceAtGlyph:(NSUInteger)glyph layoutManager:(NSLayoutManager *)layoutManager;
++ (CGFloat)middleOfCheckInPlaceAtGlyph:(NSUInteger)glyph layoutManager:(NSLayoutManager *)layoutManager;
 
 @end
 
